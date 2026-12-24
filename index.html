@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SiliconLab — Interactive 3D AI-to-Silicon Lab</title>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: rgba(255, 255, 255, 0.90);
+      --pill-track: #eceef2;
+      --border: #e5e7eb;
+      --border-strong: #d1d5db;
+      --text: #111827;
+      --muted: #4b5563;
+      --coral: #ff4f1f;
+      --coral-soft: #fff0eb;
+      --coral-pill-bg: #feeae4;
+      --coral-pill-text: #d9381e;
+      --lavender: #7c5dfa;
+      --sky: #0284c7;
+      --mint: #10b981;
+      --mint-bg: #e7f7ee;
+      --mint-text: #15803d;
+      --radius: 18px;
+      --shadow: 0 8px 30px rgba(15, 23, 42, 0.07), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #sceneCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      display: block;
+    }
+
+    /* TOP FLOATING BAR */
+    .topbar {
+      position: fixed;
+      top: 14px;
+      left: 20px;
+      right: 20px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+    .topbar > * { pointer-events: auto; }
+    .glass-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #111827;
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 10.5px;
+    }
+    .hw-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      padding: 4px 6px;
+      border-radius: 999px;
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
+      flex-wrap: wrap;
+    }
+    .mini-ctrl {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--pill-track);
+      border: 1px solid transparent;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .mini-ctrl select {
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      outline: none;
+    }
+    .mini-ctrl.on {
+      background: var(--coral-pill-bg);
+      color: var(--coral-pill-text);
+      border-color: #fbc7b8;
+    }
+    .pred-pill {
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--mint-bg);
+      color: var(--mint-text);
+    }
+    .pred-pill.warn {
+      background: var(--coral-pill-bg);
+      color: var(--coral-pill-text);
+    }
+
+    .pill-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      color: var(--text);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .pill-btn:hover { background: #fff; border-color: var(--border-strong); }
+    .pill-btn.dark { background: #111827; border-color: #111827; color: #fff; }
+    .pill-btn.dark:hover { background: #1f2937; }
+    .pill-btn.coral { background: var(--coral); border-color: var(--coral); color: #fff; }
+    .pill-btn.coral:hover { background: #e54316; }
+
+    /* RIGHT CHAPTER DOTS */
+    .chapter-dots {
+      position: fixed;
+      right: 18px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: var(--surface);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      padding: 10px 8px;
+      border-radius: 999px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+    .dot-btn {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: none;
+      background: #cbd5e1;
+      cursor: pointer;
+      padding: 0;
+      transition: all 0.2s;
+    }
+    .dot-btn.active { background: var(--coral); transform: scale(1.35); }
+
+    /* FLOATING LIVE SILICON BLOCK INSPECTOR (BOTTOM-RIGHT) */
+    .inspector {
+      position: fixed;
+      right: 54px;
+      bottom: 20px;
+      width: 330px;
+      z-index: 28;
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      display: none;
+    }
+    .inspector.show { display: block; }
+    .insp-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .insp-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      color: #fff;
+      background: var(--coral);
+    }
+    .insp-close {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 16px;
+      cursor: pointer;
+      padding: 0 4px;
+    }
+    .insp-title { margin: 0 0 6px; font-size: 15px; font-weight: 700; color: var(--text); }
+    .insp-desc { margin: 0 0 10px; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+    .insp-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .insp-kv {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 8px;
+    }
+    .insp-kv span { display: block; font-size: 10.5px; color: var(--muted); }
+    .insp-kv strong { font-size: 13px; color: var(--text); }
+    .insp-cite { font-size: 11px; color: #6b7280; }
+
+    /* FLOATING 3D PROJECTED QUANTITATIVE LABELS */
+    #labelsLayer {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .pin-label {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 4px 8px;
+      font-size: 11px;
+      line-height: 1.25;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+      white-space: nowrap;
+      pointer-events: auto;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .pin-label b { color: var(--text); font-weight: 700; }
+    .pin-label span { color: var(--muted); font-size: 10.5px; display: block; }
+    .pin-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    /* BOTTOM QUANTITATIVE TELEMETRY BAR */
+    .quant-hud {
+      position: fixed;
+      left: 20px;
+      bottom: 16px;
+      z-index: 26;
+      display: flex;
+      align-items: stretch;
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .q-cell {
+      padding: 8px 13px;
+      border-right: 1px solid var(--border);
+      min-width: 96px;
+    }
+    .q-cell:last-child { border-right: none; }
+    .q-lbl { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    .q-val { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; color: var(--text); margin-top: 1px; }
+    .q-sub { font-size: 10px; color: #6b7280; }
+    .q-val.green { color: var(--mint-text); }
+    .q-val.coral { color: var(--coral-pill-text); }
+
+    /* SCROLL CHAPTERS */
+    .scroll-track {
+      position: relative;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .chapter {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      padding: 86px 40px 44px;
+    }
+    .chapter.align-right { justify-content: flex-end; }
+    .chapter.align-bottom { align-items: flex-end; }
+
+    .story-card {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 415px;
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      outline: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+    }
+    .kicker {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--coral);
+      background: var(--coral-soft);
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .story-card h2 {
+      margin: 0 0 8px;
+      font-size: 22px;
+      font-weight: 400;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+    }
+    .story-card p {
+      margin: 0 0 12px;
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* MINI DRAW CANVAS IN CHAPTER 1 */
+    .draw-wrap {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      margin: 10px 0 12px;
+    }
+    #drawCanvas {
+      width: 124px;
+      height: 124px;
+      border-radius: 12px;
+      background: #111827;
+      border: 1px solid var(--border-strong);
+      cursor: crosshair;
+      touch-action: none;
+      flex-shrink: 0;
+    }
+    .digit-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      margin-top: 6px;
+    }
+    .digit-btn {
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-weight: 700;
+      font-size: 12.5px;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .digit-btn:hover, .digit-btn.active {
+      background: var(--coral);
+      border-color: var(--coral);
+      color: #fff;
+    }
+
+    /* CLICKABLE SILICON BLOCK PILLS */
+    .block-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 10px 0 12px;
+    }
+    .blk-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text);
+      transition: all 0.15s;
+    }
+    .blk-pill:hover, .blk-pill.active {
+      border-color: #111827;
+      background: #111827;
+      color: #fff;
+    }
+    .dot-swatch { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+    .cite-foot {
+      font-size: 11px;
+      color: #6b7280;
+      border-top: 1px solid var(--border);
+      padding-top: 9px;
+      margin-top: 10px;
+    }
+    .ctrl-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+    @media (max-width: 820px) {
+      .chapter { padding: 110px 14px 30px; align-items: flex-end; }
+      .chapter-dots { display: none; }
+      .inspector { right: 14px; left: 14px; width: auto; bottom: 14px; }
+      .quant-hud { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="sceneCanvas"></canvas>
+
+  <!-- 3D PROJECTED LIVE QUANTITATIVE PINS -->
+  <div id="labelsLayer">
+    <div class="pin-label" id="pin-HBM2E" onclick="inspectBlock('HBM2E')"><i class="pin-dot" style="background:#0284c7;"></i><b>HBM2E</b><span id="pinVal-HBM2E">--</span></div>
+    <div class="pin-label" id="pin-CMEM" onclick="inspectBlock('CMEM')"><i class="pin-dot" style="background:#0284c7;"></i><b>CMEM 128 MiB</b><span id="pinVal-CMEM">8 pJ SRAM</span></div>
+    <div class="pin-label" id="pin-VMEM" onclick="inspectBlock('VMEM')"><i class="pin-dot" style="background:#7c5dfa;"></i><b>VMEM 16 MiB</b><span id="pinVal-VMEM">--</span></div>
+    <div class="pin-label" id="pin-MXU" onclick="inspectBlock('MXU')"><i class="pin-dot" style="background:#ff4f1f;"></i><b>MXU Systolic</b><span id="pinVal-MXU">--</span></div>
+    <div class="pin-label" id="pin-VPU" onclick="inspectBlock('VPU')"><i class="pin-dot" style="background:#10b981;"></i><b>VPU (0–9)</b><span id="pinVal-VPU">--</span></div>
+  </div>
+
+  <!-- BOTTOM LIVE QUANTITATIVE TELEMETRY HUD -->
+  <div class="quant-hud" aria-label="Live Quantitative Metrics">
+    <div class="q-cell">
+      <div class="q-lbl">Test Accuracy</div>
+      <div class="q-val green" id="qAcc">--%</div>
+      <div class="q-sub">N=100 real digits</div>
+    </div>
+    <div class="q-cell">
+      <div class="q-lbl">Energy Savings</div>
+      <div class="q-val green" id="qEnergy">--×</div>
+      <div class="q-sub" id="qEnergySub">vs CPU (Horowitz)</div>
+    </div>
+    <div class="q-cell">
+      <div class="q-lbl">4×4 MXU Speedup</div>
+      <div class="q-val" id="qSpeedup">--×</div>
+      <div class="q-sub" id="qCycles">SCALE-Sim</div>
+    </div>
+    <div class="q-cell">
+      <div class="q-lbl">Op. Intensity</div>
+      <div class="q-val" id="qOI">-- Ops/B</div>
+      <div class="q-sub" id="qRegime">Roofline</div>
+    </div>
+    <div class="q-cell">
+      <div class="q-lbl">DRAM Traffic</div>
+      <div class="q-val" id="qDram">-- KB</div>
+      <div class="q-sub" id="qModeSub">INT8 · Batch=16</div>
+    </div>
+  </div>
+
+  <!-- TOP FLOATING BAR -->
+  <header class="topbar">
+    <a class="glass-pill" href="#ch1">
+      <span class="brand-mark">SL</span>
+      <b>SiliconLab 3D</b>
+    </a>
+
+    <!-- PERSISTENT LIVE HARDWARE CONTROLS -->
+    <div class="hw-bar">
+      <label class="mini-ctrl">
+        Precision
+        <select id="precisionSelect">
+          <option value="FP32">FP32</option>
+          <option value="BF16">BF16</option>
+          <option value="INT8" selected>INT8</option>
+          <option value="INT4">INT4</option>
+          <option value="INT2">INT2</option>
+        </select>
+      </label>
+      <button class="mini-ctrl" id="sparseToggleBtn" type="button">2:4 Sparsity: OFF</button>
+      <span class="pred-pill" id="topPredPill">Pred: 1 (99%)</span>
+    </div>
+
+    <div style="display:flex; gap:6px;">
+      <button class="pill-btn" id="lidToggleBtn" type="button">Lid: Auto</button>
+      <a class="pill-btn dark" href="lab.html">Full Dashboard →</a>
+    </div>
+  </header>
+
+  <!-- RIGHT CHAPTER DOTS -->
+  <nav class="chapter-dots" aria-label="Chapters">
+    <button class="dot-btn active" data-target="ch1" title="1. Interactive AI Input"></button>
+    <button class="dot-btn" data-target="ch2" title="2. 2.5D Chip & HBM2E"></button>
+    <button class="dot-btn" data-target="ch3" title="3. Inside Die Floorplan"></button>
+    <button class="dot-btn" data-target="ch4" title="4. 3D Systolic Array & VPU"></button>
+  </nav>
+
+  <!-- LIVE SILICON BLOCK INSPECTOR (OPENS ON 3D BLOCK CLICK OR PILL CLICK) -->
+  <aside class="inspector" id="blockInspector">
+    <div class="insp-head">
+      <span class="insp-badge" id="inspBadge">SILICON BLOCK</span>
+      <button class="insp-close" id="inspCloseBtn" title="Close">×</button>
+    </div>
+    <h3 class="insp-title" id="inspTitle">MXU Systolic Array</h3>
+    <p class="insp-desc" id="inspDesc"></p>
+    <div class="insp-metrics" id="inspMetrics"></div>
+    <div class="insp-cite" id="inspCite"></div>
+  </aside>
+
+  <!-- SCROLL CHAPTERS -->
+  <main class="scroll-track">
+    <!-- CHAPTER 1: INTERACTIVE AI INPUT (1, 2, 3...) -->
+    <section class="chapter" id="ch1">
+      <article class="story-card">
+        <span class="kicker">01 · Live AI Input Lab</span>
+        <h2>Draw or Pick a Digit (1, 2, 3...)</h2>
+        <p>
+          Draw directly on the pad or click any test digit below. Watch the <b>floating 3D 8×8 tensor</b> above the chip morph in real time—this exact tensor flows down into the silicon!
+        </p>
+
+        <div class="draw-wrap">
+          <canvas id="drawCanvas" width="124" height="124"></canvas>
+          <div style="flex:1;">
+            <div style="font-size:11.5px; font-weight:600; color:var(--muted);">Pick Real Test Digit:</div>
+            <div class="digit-grid" id="digitButtons"></div>
+            <div style="margin-top:8px; display:flex; gap:6px;">
+              <button class="pill-btn" id="clearBtn" style="padding:4px 10px; font-size:11.5px;">Clear</button>
+              <a class="pill-btn coral" href="#ch2" style="padding:4px 12px; font-size:11.5px;">Follow Data ↓</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="cite-foot">
+          Real MLP (64→32→10) running live in browser · Ch. 7: Domain-Specific Architectures.
+        </div>
+      </article>
+    </section>
+
+    <!-- CHAPTER 2: 2.5D PACKAGE & HBM2E -->
+    <section class="chapter align-right" id="ch2">
+      <article class="story-card">
+        <span class="kicker">02 · 2.5D Silicon Package</span>
+        <h2>HBM2E &amp; Silicon Interposer</h2>
+        <p>
+          Your digit's 64 activations and 2,368 model weights enter the accelerator package. Four stacked <b>HBM2E memory towers</b> feed data across a microscopic <b>silicon interposer</b>.
+        </p>
+        <p style="margin-bottom:8px;">
+          <b>Try clicking an HBM2E tower in 3D</b> (or click below) and switch <code>Precision</code> in the top bar—notice the data packets shrink as you move from FP32 → INT8 → INT4!
+        </p>
+        <div class="block-pills">
+          <button class="blk-pill" onclick="inspectBlock('HBM2E')"><i class="dot-swatch" style="background:#0284c7;"></i> Inspect HBM2E</button>
+          <a class="pill-btn dark" href="#ch3" style="padding:5px 12px; font-size:12px;">Open Silicon Lid ↓</a>
+        </div>
+        <div class="cite-foot">
+          Ch. 7 Slide 16 (<i>2.5D Packaging</i>); Jouppi et al., <i>TPU v4</i>, ACM/IEEE ISCA 2023.
+        </div>
+      </article>
+    </section>
+
+    <!-- CHAPTER 3: INSIDE THE DIE FLOORPLAN (CLICK ANY 3D BLOCK!) -->
+    <section class="chapter" id="ch3">
+      <article class="story-card">
+        <span class="kicker">03 · Inside the Silicon Die</span>
+        <h2>Click Any 3D Block to See How It Works</h2>
+        <p>
+          With the heat spreader lifted, click directly on any glowing block in the 3D chip—or choose one below—to inspect the <b>real live data &amp; energy (pJ)</b> flowing through it for your digit:
+        </p>
+        <div class="block-pills">
+          <button class="blk-pill" data-blk="CMEM" onclick="inspectBlock('CMEM')"><i class="dot-swatch" style="background:#0284c7;"></i> CMEM SRAM</button>
+          <button class="blk-pill" data-blk="VMEM" onclick="inspectBlock('VMEM')"><i class="dot-swatch" style="background:#7c5dfa;"></i> VMEM Scratchpad</button>
+          <button class="blk-pill" data-blk="MXU" onclick="inspectBlock('MXU')"><i class="dot-swatch" style="background:#ff4f1f;"></i> MXU Systolic</button>
+          <button class="blk-pill" data-blk="VPU" onclick="inspectBlock('VPU')"><i class="dot-swatch" style="background:#10b981;"></i> VPU (0–9 Bars)</button>
+        </div>
+        <div class="ctrl-row">
+          <a class="pill-btn dark" href="#ch4" style="padding:6px 14px; font-size:12px;">Dive Into MXU &amp; VPU ↓</a>
+        </div>
+        <div class="cite-foot">
+          Ch. 7 Slides 24–25 &amp; 43 (<i>TPU v4 Lite Microarchitecture</i>); Horowitz, IEEE ISSCC 2014.
+        </div>
+      </article>
+    </section>
+
+    <!-- CHAPTER 4: DEEP INSIDE MXU + LIVE 3D VPU OUTPUT BARS -->
+    <section class="chapter align-bottom" id="ch4">
+      <article class="story-card" style="max-width: 470px;">
+        <span class="kicker">04 · Live MXU &amp; VPU Execution</span>
+        <h2>Real Weights in 3D MXU → Live 3D Prediction Bars</h2>
+        <p>
+          The 16 <b>coral/mint cubes</b> in the center are real Layer-1 weights multiplying your drawn digit. Look right behind them on the <b>green VPU block</b>: the <b>10 rising 3D bars (0–9)</b> show the live Softmax prediction!
+        </p>
+        <p style="margin-bottom:8px;">
+          <b>Live Aha! Test:</b> Switch topbar Precision to <b>INT2</b> to watch the 3D VPU bars collapse, or toggle <b>2:4 Sparsity</b> to see exact zero-weight cubes turn wireframe!
+        </p>
+        <div class="ctrl-row">
+          <button class="pill-btn" onclick="inspectBlock('MXU')">Inspect MXU</button>
+          <button class="pill-btn" onclick="inspectBlock('VPU')">Inspect VPU</button>
+          <a class="pill-btn coral" href="lab.html">Open Full Quantitative Dashboard →</a>
+        </div>
+        <div class="cite-foot">
+          Samajdar et al., <i>SCALE-Sim</i> (IEEE ISPASS 2020); Williams et al., <i>Roofline</i> (CACM 2009).
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script src="three.min.js"></script>
+  <script src="model_data.js"></script>
+  <script>
+    // =========================================================================
+    // 1. REAL NEURAL NETWORK ENGINE (64 -> 32 -> 10) + QUANTIZATION + 2:4 SPARSE
+    // =========================================================================
+    const PRECISION_SPECS = {
+      FP32: { bits: 32, bytes: 4,    aluPJ: 4.6  },
+      BF16: { bits: 16, bytes: 2,    aluPJ: 1.5  },
+      INT8: { bits: 8,  bytes: 1,    aluPJ: 0.2  },
+      INT4: { bits: 4,  bytes: 0.5,  aluPJ: 0.08 },
+      INT2: { bits: 2,  bytes: 0.25, aluPJ: 0.04 }
+    };
+
+    const M = window.MODEL_DATA;
+    let currentInput64 = new Array(64).fill(0);
+    let currentW1 = M.W1, currentB1 = M.b1, currentW2 = M.W2, currentB2 = M.b2;
+    let currentProbs = new Array(10).fill(0.1);
+    let currentPred = 1;
+    let currentConf = 0;
+    let currentTestAcc = 97.8;
+    let sparseOn = false;
+    let selectedBlockId = null;
+
+    function quantizeVal(v, mode, maxAbs) {
+      if (mode === 'FP32') return v;
+      if (mode === 'BF16') {
+        const b = new ArrayBuffer(4), f = new Float32Array(b), u = new Uint32Array(b);
+        f[0] = v; u[0] &= 0xFFFF0000; return f[0];
+      }
+      const qmax = (1 << (PRECISION_SPECS[mode].bits - 1)) - 1;
+      if (maxAbs === 0) return 0;
+      const s = maxAbs / qmax;
+      return Math.max(-qmax, Math.min(qmax, Math.round(v / s))) * s;
+    }
+
+    function quantizeMat(mat, mode) {
+      let mx = 0;
+      for (let r = 0; r < mat.length; r++) for (let c = 0; c < mat[0].length; c++) mx = Math.max(mx, Math.abs(mat[r][c]));
+      return mat.map(row => row.map(v => quantizeVal(v, mode, mx)));
+    }
+
+    function quantizeVec(vec, mode) {
+      let mx = 0;
+      for (let i = 0; i < vec.length; i++) mx = Math.max(mx, Math.abs(vec[i]));
+      return vec.map(v => quantizeVal(v, mode, mx));
+    }
+
+    function apply24Sparsity(mat) {
+      const rows = mat.length, cols = mat[0].length;
+      const out = mat.map(r => r.slice());
+      for (let c = 0; c < cols; c++) {
+        for (let r = 0; r <= rows - 4; r += 4) {
+          const idxs = [0, 1, 2, 3].sort((a, b) => Math.abs(out[r + a][c]) - Math.abs(out[r + b][c]));
+          out[r + idxs[0]][c] = 0;
+          out[r + idxs[1]][c] = 0;
+        }
+      }
+      return out;
+    }
+
+    function forwardPass(x64, W1, b1, W2, b2) {
+      const h = new Array(32);
+      for (let j = 0; j < 32; j++) {
+        let s = b1[j];
+        for (let i = 0; i < 64; i++) s += x64[i] * W1[i][j];
+        h[j] = s > 0 ? s : 0;
+      }
+      const logits = new Array(10);
+      let maxL = -Infinity;
+      for (let k = 0; k < 10; k++) {
+        let s = b2[k];
+        for (let j = 0; j < 32; j++) s += h[j] * W2[j][k];
+        logits[k] = s;
+        if (s > maxL) maxL = s;
+      }
+      let sumE = 0;
+      const probs = logits.map(l => { const e = Math.exp(l - maxL); sumE += e; return e; }).map(e => e / sumE);
+      return probs;
+    }
+
+    function evalTestSet() {
+      let ok = 0;
+      for (let s = 0; s < M.testX.length; s++) {
+        const p = forwardPass(M.testX[s].map(v => v / 16.0), currentW1, currentB1, currentW2, currentB2);
+        let best = 0;
+        for (let d = 1; d < 10; d++) if (p[d] > p[best]) best = d;
+        if (best === M.testY[s]) ok++;
+      }
+      return (ok / M.testX.length) * 100;
+    }
+
+    // =========================================================================
+    // 2. THREE.JS LIGHT ARCHITECTURAL STUDIO SCENE
+    // =========================================================================
+    const canvas = document.getElementById('sceneCanvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputEncoding = THREE.sRGBEncoding;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xf4f5f7);
+    scene.fog = new THREE.Fog(0xf4f5f7, 16, 42);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xdbe2ef, 0.95));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 0.85);
+    keyLight.position.set(8, 14, 10);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.camera.left = -10; keyLight.shadow.camera.right = 10;
+    keyLight.shadow.camera.top = 10;  keyLight.shadow.camera.bottom = -10;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xe0f2fe, 0.45);
+    rimLight.position.set(-10, 6, -8);
+    scene.add(rimLight);
+
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: 0.08 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -0.55;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const gridHelper = new THREE.GridHelper(32, 32, 0xd8dce3, 0xe8eaef);
+    gridHelper.position.y = -0.54;
+    scene.add(gridHelper);
+
+    // =========================================================================
+    // 3. FLOATING 3D 8×8 AI TENSOR (TILTED UPRIGHT FACING AUDIENCE!)
+    // =========================================================================
+    const aiGroup = new THREE.Group();
+    aiGroup.position.set(1.65, 4.7, 0.2);
+    aiGroup.rotation.x = 0.88; // Tilted ~50 deg upright so digits 1, 2, 3 face the audience clearly!
+    scene.add(aiGroup);
+
+    const plate = new THREE.Mesh(
+      new THREE.BoxGeometry(2.6, 0.06, 2.6),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2, transparent: true, opacity: 0.72 })
+    );
+    plate.position.y = -0.08;
+    plate.castShadow = true;
+    aiGroup.add(plate);
+
+    const aiBars = [];
+    const pixelGeo = new THREE.BoxGeometry(0.24, 1.0, 0.24);
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const mat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35, metalness: 0.1 });
+        const bar = new THREE.Mesh(pixelGeo, mat);
+        bar.position.set((c - 3.5) * 0.28, 0.05, (r - 3.5) * 0.28);
+        bar.scale.y = 0.06;
+        bar.castShadow = true;
+        aiGroup.add(bar);
+        aiBars.push(bar);
+      }
+    }
+
+    function update3DAITensor() {
+      for (let i = 0; i < 64; i++) {
+        const v = currentInput64[i];
+        const h = 0.05 + v * 0.56;
+        aiBars[i].scale.y = h;
+        aiBars[i].position.y = h / 2;
+        if (v > 0.45) aiBars[i].material.color.setHex(0xff4f1f);
+        else if (v > 0.12) aiBars[i].material.color.setHex(0x7c5dfa);
+        else aiBars[i].material.color.setHex(0xe2e8f0);
+      }
+    }
+
+    // Stream particles from AI Tensor -> Chip
+    const streamParticles = [];
+    const streamGeo = new THREE.SphereGeometry(0.055, 10, 10);
+    for (let i = 0; i < 24; i++) {
+      const sp = new THREE.Mesh(
+        streamGeo,
+        new THREE.MeshStandardMaterial({
+          color: i % 2 === 0 ? 0xff4f1f : 0x7c5dfa,
+          emissive: i % 2 === 0 ? 0xff4f1f : 0x7c5dfa,
+          emissiveIntensity: 0.35
+        })
+      );
+      sp.userData = { x: (Math.random() - 0.5) * 1.8, z: (Math.random() - 0.5) * 1.8, phase: Math.random() };
+      scene.add(sp);
+      streamParticles.push(sp);
+    }
+
+    // =========================================================================
+    // 4. 2.5D SILICON PACKAGE + CLICKABLE FLOORPLAN BLOCKS + 3D MXU + 3D VPU BARS
+    // =========================================================================
+    const chipGroup = new THREE.Group();
+    scene.add(chipGroup);
+
+    const clickableMeshes = [];
+    const blockMeshMap = { HBM2E: [], CMEM: [], VMEM: [], MXU: [], VPU: [] };
+
+    function tagClickable(mesh, blockId) {
+      mesh.userData.blockId = blockId;
+      clickableMeshes.push(mesh);
+      blockMeshMap[blockId].push(mesh);
+    }
+
+    // Substrate & Interposer
+    const substrate = new THREE.Mesh(
+      new THREE.BoxGeometry(6.8, 0.32, 6.8),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.2 })
+    );
+    substrate.position.y = -0.32; substrate.castShadow = true; substrate.receiveShadow = true;
+    chipGroup.add(substrate);
+
+    const interposer = new THREE.Mesh(
+      new THREE.BoxGeometry(5.8, 0.14, 5.8),
+      new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.35, metalness: 0.55 })
+    );
+    interposer.position.y = -0.09; interposer.castShadow = true; interposer.receiveShadow = true;
+    chipGroup.add(interposer);
+
+    // 4× HBM2E Stacked Memory Towers
+    const hbmPositions = [[-2.25, -1.15], [-2.25, 1.15], [2.25, -1.15], [2.25, 1.15]];
+    const hbmCopperMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.3, metalness: 0.7 });
+    hbmPositions.forEach(([hx, hz]) => {
+      for (let layer = 0; layer < 4; layer++) {
+        const die = new THREE.Mesh(
+          new THREE.BoxGeometry(0.95, 0.1, 1.75),
+          new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.25, metalness: 0.35 })
+        );
+        die.position.set(hx, 0.05 + layer * 0.13, hz);
+        die.castShadow = true;
+        chipGroup.add(die);
+        tagClickable(die, 'HBM2E');
+        if (layer < 3) {
+          const bump = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.03, 1.68), hbmCopperMat);
+          bump.position.set(hx, 0.115 + layer * 0.13, hz);
+          chipGroup.add(bump);
+        }
+      }
+    });
+
+    // HBM -> Die bus pulses (scale with precision!)
+    const hbmPulses = [];
+    for (let i = 0; i < 8; i++) {
+      const side = i < 4 ? -1 : 1;
+      const p = new THREE.Mesh(
+        new THREE.BoxGeometry(0.14, 0.05, 0.08),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.6 })
+      );
+      p.userData = { side, z: -1.4 + (i % 4) * 0.9, phase: (i * 0.27) % 1 };
+      chipGroup.add(p);
+      hbmPulses.push(p);
+    }
+
+    // Central Compute Die Base
+    const dieBase = new THREE.Mesh(
+      new THREE.BoxGeometry(3.15, 0.12, 4.5),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3, metalness: 0.4 })
+    );
+    dieBase.position.set(0, 0.04, 0);
+    dieBase.receiveShadow = true;
+    chipGroup.add(dieBase);
+
+    const addFloorBlock = (w, h, d, x, z, color, blockId) => {
+      const m = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, d),
+        new THREE.MeshStandardMaterial({ color, roughness: 0.3, metalness: 0.18 })
+      );
+      m.position.set(x, 0.1 + h / 2, z);
+      m.castShadow = true; m.receiveShadow = true;
+      chipGroup.add(m);
+      tagClickable(m, blockId);
+      return m;
+    };
+
+    // CMEM (Top), VMEM (Left & Right), VPU (Bottom)
+    addFloorBlock(2.85, 0.14, 0.82, 0, -1.68, 0x0284c7, 'CMEM');
+    addFloorBlock(0.52, 0.14, 1.92, -1.16, -0.08, 0x7c5dfa, 'VMEM');
+    addFloorBlock(0.52, 0.14, 1.92,  1.16, -0.08, 0x7c5dfa, 'VMEM');
+    addFloorBlock(2.85, 0.14, 0.82, 0,  1.62, 0x10b981, 'VPU');
+
+    // 10 LIVE 3D SOFTMAX PROBABILITY BARS RISING OUT OF THE VPU BLOCK! (Digits 0..9)
+    const vpuBars = [];
+    const vpuBarGeo = new THREE.BoxGeometry(0.18, 1.0, 0.24);
+    for (let d = 0; d < 10; d++) {
+      const mat = new THREE.MeshStandardMaterial({ color: 0x7c5dfa, roughness: 0.25, metalness: 0.15 });
+      const b = new THREE.Mesh(vpuBarGeo, mat);
+      b.position.set(-1.125 + d * 0.25, 0.28, 1.62);
+      b.scale.y = 0.08;
+      b.castShadow = true;
+      chipGroup.add(b);
+      tagClickable(b, 'VPU');
+      vpuBars.push(b);
+    }
+
+    // 3D 4×4 SYSTOLIC ARRAY (MXU — CENTER OF DIE)
+    const mxuGroup = new THREE.Group();
+    mxuGroup.position.set(0, 0.12, -0.08);
+    chipGroup.add(mxuGroup);
+
+    const SA = 4;
+    const peMeshes = [];
+    const peGeo = new THREE.BoxGeometry(0.32, 0.18, 0.32);
+    for (let r = 0; r < SA; r++) {
+      peMeshes[r] = [];
+      for (let c = 0; c < SA; c++) {
+        const pe = new THREE.Mesh(
+          peGeo,
+          new THREE.MeshStandardMaterial({ color: 0xff4f1f, roughness: 0.28, metalness: 0.15, transparent: true, opacity: 1.0 })
+        );
+        pe.position.set((c - 1.5) * 0.42, 0.09, (r - 1.5) * 0.42);
+        pe.castShadow = true;
+        mxuGroup.add(pe);
+        tagClickable(pe, 'MXU');
+        peMeshes[r][c] = pe;
+      }
+    }
+
+    // Activation pulses sweeping left-to-right across the 4 rows
+    const pulseMeshes = [];
+    for (let r = 0; r < SA; r++) {
+      const p = new THREE.Mesh(
+        new THREE.SphereGeometry(0.06, 10, 10),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xff4f1f, emissiveIntensity: 0.9 })
+      );
+      p.position.set(-0.85, 0.24, (r - 1.5) * 0.42);
+      mxuGroup.add(p);
+      pulseMeshes.push(p);
+    }
+
+    // Brushed Aluminum Heat Spreader Lid
+    const lidMat = new THREE.MeshStandardMaterial({
+      color: 0xe2e8f0, roughness: 0.28, metalness: 0.72, transparent: true, opacity: 0.96
+    });
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.18, 4.75), lidMat);
+    lid.position.set(0, 0.44, 0);
+    lid.castShadow = true;
+    chipGroup.add(lid);
+
+    // =========================================================================
+    // 5. SILICON BLOCK INSPECTOR & 3D RAYCASTING
+    // =========================================================================
+    function getBlockInfo(blockId) {
+      const mode = document.getElementById('precisionSelect').value;
+      const spec = PRECISION_SPECS[mode];
+      const totalWeights = 2368;
+      const weightKB = (totalWeights * spec.bytes * (sparseOn ? 0.5625 : 1.0)) / 1024;
+      const actBytes = 64 * spec.bytes;
+      const activeMACs = sparseOn ? 1184 : 2368;
+      const dramEnergyNJ = ((weightKB * 1024 + actBytes) * (640 / 4)) / 1000;
+      const aluEnergyNJ = (activeMACs * spec.aluPJ) / 1000;
+
+      // Real center activation slice from drawn digit
+      const actSlice = currentInput64.slice(24, 28).map(v => v.toFixed(2)).join(', ');
+
+      const info = {
+        HBM2E: {
+          badge: 'OFF-CHIP MEMORY', color: '#0284c7',
+          title: 'HBM2E Stacked Memory (2.5D Interposer)',
+          desc: 'Four vertical DRAM stacks connected via silicon interposer feed model weights to the die. Narrowing precision dramatically shrinks off-chip traffic.',
+          m1: ['Weight Traffic', `${weightKB.toFixed(2)} KB (${mode})`],
+          m2: ['DRAM Energy', `${dramEnergyNJ.toFixed(1)} nJ (640 pJ/32b)`],
+          cite: 'Ch. 7 Slides 16 & 43 · Horowitz (IEEE ISSCC 2014)'
+        },
+        CMEM: {
+          badge: 'ON-CHIP SRAM', color: '#0284c7',
+          title: 'CMEM — 128 MiB Common Memory SRAM',
+          desc: 'Large shared on-chip scratchpad bridging slow HBM2E and fast localized VMEM, eliminating 90%+ of repeated DRAM trips.',
+          m1: ['SRAM Access Cost', '~8 pJ (20× < DRAM)'],
+          m2: ['Model Fit', `100% On-Chip (${weightKB.toFixed(2)} KB)`],
+          cite: 'Ch. 7 Slides 4, 43 & 47 · Jouppi et al. (ISCA 2023)'
+        },
+        VMEM: {
+          badge: 'SCRATCHPAD SRAM', color: '#7c5dfa',
+          title: 'VMEM — 16 MiB Vector Scratchpad',
+          desc: `Software-managed SRAM directly feeding your drawn digit's activations into the MXU with zero cache-miss penalty. Live center slice x[24..27]: [${actSlice}].`,
+          m1: ['Input Tensor', `${actBytes} Bytes (64 × ${spec.bits}b)`],
+          m2: ['Control Mode', 'Static Compiler (XLA)'],
+          cite: 'Ch. 7 Slides 2, 4 & 8 (VMEM vs Cache)'
+        },
+        MXU: {
+          badge: 'MATRIX ENGINE', color: '#ff4f1f',
+          title: 'MXU — Weight-Stationary Systolic Array',
+          desc: 'Preloads Layer-1 weights into 2D MAC blocks. Activations flow left-to-right and partial sums flow top-to-bottom without register-file traffic.',
+          m1: ['Active MACs', `${activeMACs.toLocaleString()} (${sparseOn ? '2:4 Sparse' : 'Dense'})`],
+          m2: ['Compute Energy', `${aluEnergyNJ.toFixed(2)} nJ (${spec.aluPJ} pJ/MAC)`],
+          cite: 'SCALE-Sim (IEEE ISPASS 2020) · Ch. 7 Slides 44 & 51'
+        },
+        VPU: {
+          badge: 'VECTOR UNIT', color: '#10b981',
+          title: 'VPU — Activation (ReLU) & Softmax Output',
+          desc: `Executes nonlinear activations (ReLU) and computes the 10 class probabilities shown as live 3D bars right on top of this block!`,
+          m1: ['Live Prediction', `Digit "${currentPred}" (${(currentConf * 100).toFixed(1)}%)`],
+          m2: ['Test Accuracy', `${currentTestAcc.toFixed(1)}% (N=100)`],
+          cite: 'Ch. 7 Slides 38 & 43 (VPU & Nonlinear Activations)'
+        }
+      };
+      return info[blockId];
+    }
+
+    function inspectBlock(blockId) {
+      selectedBlockId = blockId;
+      const d = getBlockInfo(blockId);
+      if (!d) return;
+      document.getElementById('inspBadge').textContent = d.badge;
+      document.getElementById('inspBadge').style.background = d.color;
+      document.getElementById('inspTitle').textContent = d.title;
+      document.getElementById('inspDesc').textContent = d.desc;
+      document.getElementById('inspMetrics').innerHTML = `
+        <div class="insp-kv"><span>${d.m1[0]}</span><strong>${d.m1[1]}</strong></div>
+        <div class="insp-kv"><span>${d.m2[0]}</span><strong>${d.m2[1]}</strong></div>
+      `;
+      document.getElementById('inspCite').textContent = d.cite;
+      document.getElementById('blockInspector').classList.add('show');
+
+      document.querySelectorAll('.blk-pill').forEach(p => {
+        p.classList.toggle('active', p.dataset.blk === blockId);
+      });
+
+      // Highlight selected block meshes via subtle emissive glow
+      Object.keys(blockMeshMap).forEach(k => {
+        blockMeshMap[k].forEach(mesh => {
+          if (mesh.material && mesh.material.emissive) {
+            mesh.material.emissive.setHex(k === blockId ? 0x334155 : 0x000000);
+            mesh.material.emissiveIntensity = k === blockId ? 0.45 : 0;
+          }
+        });
+      });
+    }
+    window.inspectBlock = inspectBlock;
+
+    document.getElementById('inspCloseBtn').addEventListener('click', () => {
+      selectedBlockId = null;
+      document.getElementById('blockInspector').classList.remove('show');
+      document.querySelectorAll('.blk-pill').forEach(p => p.classList.remove('active'));
+      Object.keys(blockMeshMap).forEach(k => blockMeshMap[k].forEach(m => { if (m.material.emissive) m.material.emissiveIntensity = 0; }));
+    });
+
+    // Raycaster for clicking directly on 3D chip blocks
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    canvas.addEventListener('click', e => {
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(clickableMeshes, false);
+      if (hits.length > 0 && hits[0].object.userData.blockId) {
+        inspectBlock(hits[0].object.userData.blockId);
+      }
+    });
+
+    canvas.addEventListener('mousemove', e => {
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(clickableMeshes, false);
+      canvas.style.cursor = hits.length > 0 ? 'pointer' : 'default';
+    });
+
+    // =========================================================================
+    // 6. INTERACTIVE DRAWING CANVAS + DIGIT BUTTONS (0..9)
+    // =========================================================================
+    const drawCanvas = document.getElementById('drawCanvas');
+    const drawCtx = drawCanvas.getContext('2d');
+    const offscreen8 = document.createElement('canvas');
+    offscreen8.width = 8; offscreen8.height = 8;
+    const offCtx = offscreen8.getContext('2d');
+    let isDrawing = false;
+
+    function clearPad() {
+      drawCtx.fillStyle = '#111827';
+      drawCtx.fillRect(0, 0, 124, 124);
+      syncPadToModel();
+    }
+
+    function getPadPos(e) {
+      const r = drawCanvas.getBoundingClientRect();
+      const cx = e.touches ? e.touches[0].clientX : e.clientX;
+      const cy = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: cx - r.left, y: cy - r.top };
+    }
+
+    function startPad(e) {
+      isDrawing = true;
+      const p = getPadPos(e);
+      drawCtx.beginPath(); drawCtx.moveTo(p.x, p.y);
+      strokePad(e);
+    }
+
+    function strokePad(e) {
+      if (!isDrawing) return;
+      e.preventDefault();
+      const p = getPadPos(e);
+      drawCtx.lineWidth = 13; drawCtx.lineCap = 'round'; drawCtx.strokeStyle = '#ffffff';
+      drawCtx.lineTo(p.x, p.y); drawCtx.stroke();
+      drawCtx.beginPath(); drawCtx.moveTo(p.x, p.y);
+      document.querySelectorAll('.digit-btn').forEach(b => b.classList.remove('active'));
+      syncPadToModel();
+    }
+
+    drawCanvas.addEventListener('mousedown', startPad);
+    drawCanvas.addEventListener('mousemove', strokePad);
+    window.addEventListener('mouseup', () => { isDrawing = false; });
+    drawCanvas.addEventListener('touchstart', startPad, { passive: false });
+    drawCanvas.addEventListener('touchmove', strokePad, { passive: false });
+    window.addEventListener('touchend', () => { isDrawing = false; });
+    document.getElementById('clearBtn').addEventListener('click', clearPad);
+
+    function syncPadToModel() {
+      offCtx.clearRect(0, 0, 8, 8);
+      offCtx.drawImage(drawCanvas, 0, 0, 8, 8);
+      const img = offCtx.getImageData(0, 0, 8, 8).data;
+      for (let i = 0; i < 64; i++) currentInput64[i] = Math.max(0, (img[i * 4] - 17) / (255 - 17));
+      runLiveInference();
+    }
+
+    function loadDigit(d) {
+      const sample = M.testX[d * 10];
+      drawCtx.fillStyle = '#111827';
+      drawCtx.fillRect(0, 0, 124, 124);
+      const cell = 124 / 8;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const val = Math.round((sample[r * 8 + c] / 16) * 255);
+          drawCtx.fillStyle = `rgb(${Math.max(17, val)},${Math.max(24, val)},${Math.max(39, val)})`;
+          drawCtx.fillRect(c * cell, r * cell, cell, cell);
+          currentInput64[r * 8 + c] = sample[r * 8 + c] / 16.0;
+        }
+      }
+      document.querySelectorAll('.digit-btn').forEach((b, idx) => b.classList.toggle('active', idx === d));
+      runLiveInference();
+    }
+
+    const digitBtnWrap = document.getElementById('digitButtons');
+    for (let d = 0; d <= 9; d++) {
+      const b = document.createElement('button');
+      b.className = 'digit-btn';
+      b.textContent = d;
+      b.addEventListener('click', () => loadDigit(d));
+      digitBtnWrap.appendChild(b);
+    }
+
+    function rebuildWeights() {
+      const mode = document.getElementById('precisionSelect').value;
+      const w1 = sparseOn ? apply24Sparsity(M.W1) : M.W1;
+      const w2 = sparseOn ? apply24Sparsity(M.W2) : M.W2;
+      currentW1 = quantizeMat(w1, mode);
+      currentB1 = quantizeVec(M.b1, mode);
+      currentW2 = quantizeMat(w2, mode);
+      currentB2 = quantizeVec(M.b2, mode);
+      currentTestAcc = evalTestSet();
+      runLiveInference();
+    }
+
+    function runLiveInference() {
+      currentProbs = forwardPass(currentInput64, currentW1, currentB1, currentW2, currentB2);
+      let best = 0;
+      for (let d = 1; d < 10; d++) if (currentProbs[d] > currentProbs[best]) best = d;
+      currentPred = best;
+      currentConf = currentProbs[best];
+
+      const pill = document.getElementById('topPredPill');
+      pill.textContent = `Pred: ${best} (${(currentConf * 100).toFixed(0)}%) · Acc ${currentTestAcc.toFixed(0)}%`;
+      pill.className = 'pred-pill' + (currentTestAcc < 85 ? ' warn' : '');
+
+      updateQuantitativeHUD();
+      update3DAITensor();
+      if (selectedBlockId) inspectBlock(selectedBlockId);
+    }
+
+    function updateQuantitativeHUD() {
+      const mode = document.getElementById('precisionSelect').value;
+      const spec = PRECISION_SPECS[mode];
+      const batch = 16;
+      const totalWeights = 2368;
+      const totalMACs = totalWeights * batch;
+      const activeMACs = sparseOn ? Math.round(totalMACs * 0.5) : totalMACs;
+      const totalOps = totalMACs * 2;
+
+      // Horowitz IEEE ISSCC 2014 energy model
+      const cpuTotalPJ = totalMACs * (4.6 + 110 + 150) + (totalWeights * 4 + batch * 64 * 4) * (640 / 4);
+      const weightBytes = totalWeights * spec.bytes * (sparseOn ? 0.5625 : 1.0);
+      const actBytes = batch * 64 * spec.bytes;
+      const dsaTotalPJ = activeMACs * (spec.aluPJ + 0.5 + 0.15 * 8.0) + (weightBytes + actBytes) * (640 / 4);
+      const energyRatio = cpuTotalPJ / dsaTotalPJ;
+
+      // SCALE-Sim cycles (4x4 MXU)
+      const tiles = Math.ceil(64 / 4) * Math.ceil(32 / 4) + Math.ceil(32 / 4) * Math.ceil(10 / 4);
+      const dsaCycles = Math.round(tiles * (7 + (sparseOn ? Math.ceil(batch * 0.5) : batch)));
+      const speedup = totalMACs / dsaCycles;
+
+      // Roofline Operational Intensity
+      const totalDramBytes = weightBytes + actBytes + batch * 10 * spec.bytes;
+      const oi = totalOps / totalDramBytes;
+      const isMem = oi < 10;
+
+      // Update Bottom Quantitative HUD
+      const qAccEl = document.getElementById('qAcc');
+      qAccEl.textContent = `${currentTestAcc.toFixed(1)}%`;
+      qAccEl.className = 'q-val ' + (currentTestAcc >= 88 ? 'green' : 'coral');
+
+      document.getElementById('qEnergy').textContent = `${energyRatio.toFixed(1)}×`;
+      document.getElementById('qEnergySub').textContent = `${(dsaTotalPJ / 1e6).toFixed(2)} vs ${(cpuTotalPJ / 1e6).toFixed(1)} µJ`;
+
+      document.getElementById('qSpeedup').textContent = `${speedup.toFixed(1)}×`;
+      document.getElementById('qCycles').textContent = `${dsaCycles.toLocaleString()} cyc`;
+
+      const qOiEl = document.getElementById('qOI');
+      qOiEl.textContent = `${oi.toFixed(1)} Ops/B`;
+      qOiEl.className = 'q-val ' + (isMem ? 'coral' : 'green');
+      document.getElementById('qRegime').textContent = isMem ? 'Memory-Bound' : 'Compute-Bound';
+
+      document.getElementById('qDram').textContent = `${(totalDramBytes / 1024).toFixed(2)} KB`;
+      document.getElementById('qModeSub').textContent = `${mode}${sparseOn ? ' + 2:4' : ''} · Batch=${batch}`;
+
+      // Update 3D Projected Pin Labels
+      document.getElementById('pinVal-HBM2E').textContent = `${(weightBytes / 1024).toFixed(2)} KB · 640 pJ/32b`;
+      document.getElementById('pinVal-CMEM').textContent = `8 pJ SRAM (20× < DRAM)`;
+      document.getElementById('pinVal-VMEM').textContent = `${64 * spec.bytes} B · ${spec.bits}-bit`;
+      document.getElementById('pinVal-MXU').textContent = `${(sparseOn ? 1184 : 2368).toLocaleString()} MACs · ${spec.aluPJ} pJ`;
+      document.getElementById('pinVal-VPU').textContent = `Pred "${currentPred}" (${(currentConf * 100).toFixed(0)}%)`;
+    }
+
+    document.getElementById('precisionSelect').addEventListener('change', rebuildWeights);
+    const sparseBtn = document.getElementById('sparseToggleBtn');
+    sparseBtn.addEventListener('click', () => {
+      sparseOn = !sparseOn;
+      sparseBtn.textContent = `2:4 Sparsity: ${sparseOn ? 'ON' : 'OFF'}`;
+      sparseBtn.classList.toggle('on', sparseOn);
+      rebuildWeights();
+    });
+
+    // =========================================================================
+    // 7. SCROLL CHOREOGRAPHY & 60FPS ANIMATION LOOP
+    // =========================================================================
+    let lidOverride = null;
+    const lidBtn = document.getElementById('lidToggleBtn');
+    lidBtn.addEventListener('click', () => {
+      if (lidOverride === null) { lidOverride = true; lidBtn.textContent = 'Lid: Open'; }
+      else if (lidOverride === true) { lidOverride = false; lidBtn.textContent = 'Lid: Closed'; }
+      else { lidOverride = null; lidBtn.textContent = 'Lid: Auto'; }
+    });
+
+    const dots = document.querySelectorAll('.dot-btn');
+    dots.forEach(d => d.addEventListener('click', () => document.getElementById(d.dataset.target).scrollIntoView({ behavior: 'smooth' })));
+
+    // Camera keyframes angled clearly toward the audience (offset cleanly from story cards!)
+    const keyframes = [
+      { p: 0.00, cam: [ 1.1, 6.0,  5.6], look: [ 0.7, 4.5,  0.0], lidY: 0.44, lidOp: 0.96, aiOp: 1.0, pins: 0 },
+      { p: 0.33, cam: [-2.6, 5.4,  6.4], look: [ 0.6, 0.2,  0.0], lidY: 0.44, lidOp: 0.96, aiOp: 0.35, pins: 0.35 },
+      { p: 0.66, cam: [ 0.8, 5.8,  5.4], look: [-0.8, 0.15, 0.1], lidY: 3.4,  lidOp: 0.08, aiOp: 0.0, pins: 1.0 },
+      { p: 1.00, cam: [ 0.6, 3.8,  4.0], look: [-0.5, 0.25, 0.55], lidY: 4.0, lidOp: 0.0,  aiOp: 0.0, pins: 1.0 }
+    ];
+
+    // 3D anchor world positions for floating quantitative pins
+    const pinAnchors = {
+      HBM2E: new THREE.Vector3( 2.25, 0.75, -1.15),
+      CMEM:  new THREE.Vector3( 0.0,  0.42, -1.68),
+      VMEM:  new THREE.Vector3( 1.25, 0.42, -0.08),
+      MXU:   new THREE.Vector3( 0.0,  0.55, -0.08),
+      VPU:   new THREE.Vector3( 0.0,  1.25,  1.62)
+    };
+    const projVec = new THREE.Vector3();
+
+    function updateProjectedPins(pinOpacity) {
+      const layer = document.getElementById('labelsLayer');
+      layer.style.display = pinOpacity > 0.08 ? 'block' : 'none';
+      if (pinOpacity <= 0.08) return;
+      Object.keys(pinAnchors).forEach(id => {
+        const el = document.getElementById('pin-' + id);
+        projVec.copy(pinAnchors[id]).project(camera);
+        const x = (projVec.x * 0.5 + 0.5) * window.innerWidth;
+        const y = (-projVec.y * 0.5 + 0.5) * window.innerHeight;
+        el.style.left = `${x}px`;
+        el.style.top = `${y}px`;
+        el.style.opacity = (projVec.z < 1) ? pinOpacity.toFixed(2) : '0';
+      });
+    }
+
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const smoothstep = t => t * t * (3 - 2 * t);
+    let targetP = 0, currP = 0, mx = 0, my = 0;
+
+    function onScroll() {
+      const maxS = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      targetP = Math.min(1, Math.max(0, window.scrollY / maxS));
+      const idx = Math.min(3, Math.round(targetP * 3));
+      dots.forEach((d, i) => d.classList.toggle('active', i === idx));
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('mousemove', e => { mx = (e.clientX / window.innerWidth - 0.5) * 2; my = (e.clientY / window.innerHeight - 0.5) * 2; });
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const lookVec = new THREE.Vector3();
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+      currP += (targetP - currP) * 0.08;
+
+      let k0 = keyframes[0], k1 = keyframes[1];
+      for (let i = 0; i < keyframes.length - 1; i++) {
+        if (currP >= keyframes[i].p && currP <= keyframes[i + 1].p) { k0 = keyframes[i]; k1 = keyframes[i + 1]; break; }
+      }
+      const st = smoothstep((currP - k0.p) / Math.max(0.0001, k1.p - k0.p));
+
+      camera.position.set(
+        lerp(k0.cam[0], k1.cam[0], st) + mx * 0.22,
+        lerp(k0.cam[1], k1.cam[1], st) - my * 0.14,
+        lerp(k0.cam[2], k1.cam[2], st)
+      );
+      lookVec.set(lerp(k0.look[0], k1.look[0], st), lerp(k0.look[1], k1.look[1], st), lerp(k0.look[2], k1.look[2], st));
+      camera.lookAt(lookVec);
+
+      // AI Tensor tilted upright facing audience with gentle sway
+      aiGroup.rotation.y = -0.18 + Math.sin(t * 0.5) * 0.14;
+      aiGroup.position.y = 4.7 + Math.sin(t * 1.4) * 0.08;
+      aiGroup.visible = lerp(k0.aiOp, k1.aiOp, st) > 0.03;
+
+      // Update projected 3D quantitative labels
+      updateProjectedPins(lerp(k0.pins, k1.pins, st));
+
+      streamParticles.forEach(sp => {
+        const prog = (t * 0.45 + sp.userData.phase) % 1;
+        sp.position.set(0.9 * (1 - prog) + sp.userData.x * (1 - prog * 0.4), 4.4 - prog * 4.0, sp.userData.z * (1 - prog * 0.4));
+        sp.visible = currP < 0.52;
+      });
+
+      // HBM -> Die data pulses (size reflects precision bytes!)
+      const mode = document.getElementById('precisionSelect').value;
+      const bwScale = 0.5 + (PRECISION_SPECS[mode].bytes / 4) * 1.1;
+      hbmPulses.forEach(hp => {
+        const prog = (t * 0.7 + hp.userData.phase) % 1;
+        hp.position.set(hp.userData.side * (2.0 - prog * 0.85), 0.18, hp.userData.z);
+        hp.scale.set(bwScale, bwScale, bwScale);
+      });
+
+      // Lid animation
+      let tLidY = lerp(k0.lidY, k1.lidY, st), tLidOp = lerp(k0.lidOp, k1.lidOp, st);
+      if (lidOverride === true) { tLidY = 3.3; tLidOp = 0.10; }
+      if (lidOverride === false) { tLidY = 0.44; tLidOp = 0.96; }
+      lid.position.y += (tLidY - lid.position.y) * 0.1;
+      lidMat.opacity += (tLidOp - lidMat.opacity) * 0.1;
+      lid.visible = lidMat.opacity > 0.02;
+
+      // 3D 4×4 Systolic Array using REAL Layer-1 weights [24..27][0..3] & REAL drawn activations!
+      const wavePos = (t * 2.3) % 8.0;
+      for (let r = 0; r < SA; r++) {
+        const actVal = currentInput64[24 + r];
+        const rowProg = ((t * 1.15 - r * 0.18) % 1 + 1) % 1;
+        pulseMeshes[r].position.x = -0.85 + rowProg * 1.7;
+        pulseMeshes[r].scale.setScalar(0.55 + actVal * 0.9);
+
+        for (let c = 0; c < SA; c++) {
+          const pe = peMeshes[r][c];
+          const wVal = currentW1[24 + r][c];
+          const isZero = (wVal === 0);
+          const isFiring = Math.abs(wavePos - (r + c)) < 0.75;
+
+          if (sparseOn && isZero) {
+            pe.material.color.setHex(0xcbd5e1);
+            pe.material.opacity = 0.25;
+            pe.material.wireframe = true;
+            pe.scale.y = 0.5;
+          } else {
+            pe.material.wireframe = false;
+            pe.material.opacity = 1.0;
+            const magBoost = Math.min(1.6, 0.7 + Math.abs(wVal) * 2.2);
+            if (isFiring) {
+              pe.material.color.setHex(0x10b981);
+              pe.scale.y = magBoost * (1.25 + actVal * 0.7);
+            } else {
+              pe.material.color.setHex(0xff4f1f);
+              pe.scale.y = magBoost;
+            }
+          }
+        }
+      }
+
+      // 10 Live 3D Softmax Output Bars rising out of the VPU block!
+      for (let d = 0; d < 10; d++) {
+        const targetH = 0.06 + currentProbs[d] * 1.15;
+        vpuBars[d].scale.y += (targetH - vpuBars[d].scale.y) * 0.14;
+        vpuBars[d].position.y = 0.24 + vpuBars[d].scale.y / 2;
+        vpuBars[d].material.color.setHex(d === currentPred ? 0xff4f1f : 0x7c5dfa);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // INIT: Load Digit '1' first (ready for 1, 2, 3 demo!)
+    rebuildWeights();
+    loadDigit(1);
+    onScroll();
+    animate();
+  </script>
+</body>
+</html>

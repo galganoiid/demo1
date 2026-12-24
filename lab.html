@@ -1,0 +1,2029 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SiliconLab — Domain-Specific Architecture Performance</title>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --pill-track: #eceef2;
+      --border: #e8eaef;
+      --border-strong: #d8dce3;
+      --text: #111827;
+      --muted: #6b7280;
+      --subtle: #9ca3af;
+
+      /* Signalry Signature Palette */
+      --coral: #ff4f1f;
+      --coral-soft: #fff0eb;
+      --coral-pill-bg: #feeae4;
+      --coral-pill-text: #d9381e;
+
+      --mint-bg: #e7f7ee;
+      --mint-text: #15803d;
+      --mint-card: #dcfce7;
+
+      --sky: #0284c7;
+      --sky-card: #e0f2fe;
+      --sky-soft: #f0f9ff;
+
+      --lavender: #7c5dfa;
+      --lavender-soft: #e2dbff;
+
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.035), 0 4px 12px rgba(16, 24, 40, 0.02);
+      --shadow-pill: 0 1px 3px rgba(16, 24, 40, 0.08);
+
+      --hatch: repeating-linear-gradient(
+        -45deg,
+        #f3f4f6,
+        #f3f4f6 4px,
+        #e5e7eb 4px,
+        #e5e7eb 6px
+      );
+      --hatch-purple: repeating-linear-gradient(
+        -45deg,
+        #7c5dfa,
+        #7c5dfa 4px,
+        #9b82ff 4px,
+        #9b82ff 7px
+      );
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 18px 24px 56px;
+    }
+
+    /* ================= TOP NAVIGATION (SIGNALRY STYLE) ================= */
+    .topnav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+    }
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: #111827;
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: -0.04em;
+    }
+    .brand-name {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .pill-nav {
+      display: flex;
+      align-items: center;
+      background: var(--pill-track);
+      padding: 4px;
+      border-radius: 999px;
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+    .nav-tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .nav-tab:hover { color: var(--text); }
+    .nav-tab.active {
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      box-shadow: var(--shadow-pill);
+    }
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .icon-pill {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    .icon-pill:hover { color: var(--text); border-color: var(--border-strong); }
+
+    /* ================= PAGE HEADER + FILTER PILLS ================= */
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .page-title {
+      margin: 0;
+      font-size: 26px;
+      font-weight: 400;
+      letter-spacing: -0.025em;
+      color: var(--text);
+    }
+    .controls-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ctrl-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--pill-track);
+      border: 1px solid transparent;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text);
+    }
+    .ctrl-pill select {
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      outline: none;
+    }
+    .ctrl-pill.toggle-btn {
+      cursor: pointer;
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .ctrl-pill.toggle-btn.on {
+      background: var(--coral-pill-bg);
+      color: var(--coral-pill-text);
+      border-color: #fbc7b8;
+    }
+    .exp-menu-wrap { position: relative; }
+    .exp-trigger {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      box-shadow: var(--shadow-pill);
+    }
+    .exp-trigger:hover { background: #fafafa; }
+    .exp-dropdown {
+      display: none;
+      position: absolute;
+      right: 0;
+      top: 40px;
+      width: 290px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px;
+      box-shadow: 0 10px 30px rgba(16, 24, 40, 0.12);
+      z-index: 50;
+    }
+    .exp-dropdown.open { display: block; }
+    .exp-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      padding: 9px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: block;
+    }
+    .exp-item:hover { background: var(--bg); }
+    .exp-item strong { display: block; font-size: 12.5px; color: var(--text); }
+    .exp-item span { display: block; font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+
+    /* EXPERIMENT BANNER */
+    .exp-banner {
+      display: none;
+      background: var(--sky-soft);
+      border: 1px solid #bae6fd;
+      color: #0c4a6e;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      margin-bottom: 16px;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .exp-banner.show { display: flex; }
+
+    /* ================= 5-COLUMN UNIFIED KPI CARD ================= */
+    .kpi-strip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+    .kpi-col {
+      padding: 18px 20px;
+      border-right: 1px solid var(--border);
+    }
+    .kpi-col:last-child { border-right: none; }
+    .kpi-title {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .kpi-num {
+      font-size: 30px;
+      font-weight: 400;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      line-height: 1.1;
+      margin-bottom: 10px;
+    }
+    .kpi-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--subtle);
+      flex-wrap: wrap;
+    }
+    .delta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .delta-green { background: var(--mint-bg); color: var(--mint-text); }
+    .delta-coral { background: var(--coral-pill-bg); color: var(--coral-pill-text); }
+
+    /* ================= CARDS & BENTO GRID ================= */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-card);
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      gap: 10px;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .cite-tag {
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--bg);
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+    .jump-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+    }
+    .jump-btn:hover { background: var(--bg); color: var(--text); border-color: var(--border); }
+
+    .bento-top {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .bento-bottom {
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      gap: 16px;
+    }
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 16px;
+      align-items: start;
+    }
+
+    /* ================= VIEW PANELS ================= */
+    .view-panel { display: none; }
+    .view-panel.active { display: block; }
+
+    /* ================= ENERGY FUNNEL (SIGNALRY HATCHED CORAL BARS) ================= */
+    .funnel-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      height: 215px;
+      align-items: end;
+      padding-top: 8px;
+    }
+    .funnel-col {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+    }
+    .funnel-track {
+      width: 100%;
+      height: 185px;
+      border-radius: 12px;
+      background: var(--hatch);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+    }
+    .funnel-bar {
+      width: 100%;
+      border-radius: 10px;
+      background: var(--coral);
+      transition: height 0.3s ease;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 10px;
+      color: #fff;
+      min-height: 28px;
+    }
+    .funnel-bar.soft-coral {
+      background: #ffece6;
+      color: #111827;
+    }
+    .funnel-bar.mint-bar {
+      background: #10b981;
+      color: #fff;
+    }
+    .funnel-val {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .funnel-badge {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--coral-pill-text);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+    .funnel-badge.mint { color: var(--mint-text); }
+    .funnel-lbl {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 7px;
+      text-align: center;
+    }
+
+    /* ================= HORIZONTAL LAVENDER BARS (SPEND BY CHANNEL STYLE) ================= */
+    .hbar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      margin-top: 6px;
+    }
+    .hbar-row {
+      display: grid;
+      grid-template-columns: 74px 1fr;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+    }
+    .hbar-name { color: var(--muted); font-weight: 500; }
+    .hbar-track {
+      height: 14px;
+      background: #f3f4f6;
+      border-radius: 6px;
+      position: relative;
+      overflow: visible;
+    }
+    .hbar-fill {
+      height: 100%;
+      border-radius: 6px;
+      background: var(--lavender-soft);
+      transition: width 0.25s ease;
+    }
+    .hbar-fill.highlight {
+      background: var(--hatch-purple);
+    }
+    .hbar-call {
+      position: absolute;
+      top: -22px;
+      right: 4px;
+      background: #111827;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    /* ================= EXPANDABLE INSIGHT TABLE (CAMPAIGN INSIGHTS STYLE) ================= */
+    .clean-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .clean-table th {
+      text-align: left;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--muted);
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .clean-table td {
+      padding: 11px 10px;
+      border-bottom: 1px solid #f1f3f6;
+      vertical-align: middle;
+    }
+    .clean-table tr.clickable { cursor: pointer; transition: background 0.12s; }
+    .clean-table tr.clickable:hover { background: #fafbfc; }
+    .chevron {
+      display: inline-block;
+      width: 16px;
+      color: var(--subtle);
+      font-size: 11px;
+      transition: transform 0.15s;
+    }
+    .expanded .chevron { transform: rotate(90deg); color: var(--text); }
+    .format-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .chip-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .insight-row { display: none; }
+    .insight-row.open { display: table-row; }
+    .insight-box {
+      background: var(--sky-soft);
+      border: 1px solid #dbeafe;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 12.5px;
+      color: #1e3a5f;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .insight-tag {
+      background: #0284c7;
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      flex-shrink: 0;
+    }
+
+    /* ================= PASTEL FOLDER CARDS (CHANNEL GOAL TRACKING STYLE) ================= */
+    .folder-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .folder-card {
+      border-radius: 14px;
+      padding: 24px 12px 14px;
+      position: relative;
+      overflow: hidden;
+    }
+    .folder-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 52%;
+      height: 10px;
+      border-radius: 0 0 10px 0;
+      background: rgba(255, 255, 255, 0.55);
+    }
+    .folder-mint { background: var(--mint-card); color: #14532d; }
+    .folder-sky { background: var(--sky-card); color: #0c4a6e; }
+    .folder-coral { background: var(--coral); color: #fff; }
+    .folder-label { font-size: 11px; font-weight: 500; opacity: 0.85; }
+    .folder-val { font-size: 22px; font-weight: 500; letter-spacing: -0.02em; margin-top: 2px; }
+
+    .gauge-item { margin-bottom: 12px; }
+    .gauge-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 5px;
+    }
+    .gauge-head strong { font-weight: 600; color: var(--text); }
+    .gauge-head span { color: var(--muted); }
+    .gauge-track {
+      height: 5px;
+      background: var(--pill-track);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .gauge-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: #0ea5e9;
+      transition: width 0.25s ease;
+    }
+    .gauge-fill.amber { background: #f59e0b; }
+
+    /* ================= STEP EXPLANATION & FORMULA ================= */
+    .step-callout {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-left: 3.5px solid var(--coral);
+      border-radius: 12px;
+      padding: 13px 16px;
+      margin-bottom: 14px;
+      font-size: 13.5px;
+      color: #374151;
+    }
+    .step-callout strong { color: var(--text); }
+
+    details.formula-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 12.5px;
+    }
+    details.formula-box summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--muted);
+      user-select: none;
+    }
+    details.formula-box[open] summary { color: var(--text); margin-bottom: 8px; }
+    .formula-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      margin: 6px 0;
+      overflow-x: auto;
+      color: var(--text);
+    }
+
+    /* ================= CANVAS & SYSTOLIC ARRAY ================= */
+    #drawCanvas {
+      border-radius: 12px;
+      background: #111827;
+      cursor: crosshair;
+      touch-action: none;
+      border: 1px solid var(--border-strong);
+    }
+    #previewCanvas {
+      width: 128px;
+      height: 128px;
+      image-rendering: pixelated;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #111827;
+    }
+    .sample-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-weight: 600;
+      font-size: 12.5px;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .sample-btn:hover { background: var(--coral-soft); border-color: var(--coral); color: var(--coral); }
+
+    .pe-grid {
+      display: grid;
+      grid-template-columns: 96px repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+      font-size: 12px;
+    }
+    .pe-label {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-weight: 600;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 6px;
+      color: var(--text);
+    }
+    .pe-cell {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      background: var(--surface);
+      min-height: 78px;
+      transition: all 0.2s;
+    }
+    .pe-active {
+      background: var(--mint-bg);
+      border-color: #34d399;
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.18);
+    }
+    .pe-done { background: #fafafa; border-color: var(--border-strong); }
+    .pe-zero {
+      background: var(--hatch);
+      border-color: #fca5a5;
+      color: var(--coral-pill-text);
+    }
+    .pe-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--pill-track);
+      color: var(--muted);
+      float: right;
+    }
+    .pe-active .pe-tag { background: #10b981; color: #fff; }
+    .pe-zero .pe-tag { background: var(--coral); color: #fff; }
+
+    /* BUTTONS & FOOTER */
+    .btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn:hover { background: var(--bg); }
+    .btn-dark {
+      background: #111827;
+      border-color: #111827;
+      color: #fff;
+    }
+    .btn-dark:hover { background: #1f2937; }
+    .btn-coral {
+      background: var(--coral);
+      border-color: var(--coral);
+      color: #fff;
+    }
+    .btn-coral:hover { background: #e54316; }
+
+    .step-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .ref-section {
+      margin-top: 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .ref-section h3 { margin: 0 0 8px; font-size: 13.5px; color: var(--text); font-weight: 600; }
+    .ref-section ol { margin: 0; padding-left: 18px; }
+    .ref-section li { margin-bottom: 4px; }
+
+    .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+    @media (max-width: 980px) {
+      .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+      .bento-top, .bento-bottom { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ================= TOP BAR ================= -->
+    <header class="topnav">
+      <a class="brand" href="#" onclick="switchTab('overview'); return false;">
+        <span class="brand-mark">SL</span>
+        <span class="brand-name">SiliconLab</span>
+      </a>
+
+      <nav class="pill-nav" role="tablist" aria-label="DSA Walkthrough">
+        <button class="nav-tab active" data-tab="overview">Overview</button>
+        <button class="nav-tab" data-tab="step1">1. Input</button>
+        <button class="nav-tab" data-tab="step2">2. Precision</button>
+        <button class="nav-tab" data-tab="step3">3. Systolic</button>
+        <button class="nav-tab" data-tab="step4">4. Energy</button>
+        <button class="nav-tab" data-tab="step5">5. Roofline</button>
+      </nav>
+
+      <div class="nav-right">
+        <a class="icon-pill" href="index.html" style="text-decoration:none;">← 3D Tour</a>
+        <button class="icon-pill" onclick="document.getElementById('refs').scrollIntoView({behavior:'smooth'})">
+          Papers &amp; Ch. 7
+        </button>
+      </div>
+    </header>
+
+    <!-- ================= HERO TITLE + COMPACT PILL CONTROLS ================= -->
+    <div class="page-header">
+      <h1 class="page-title" id="pageTitle">DSA Performance Overview</h1>
+
+      <div class="controls-row">
+        <label class="ctrl-pill">
+          Precision
+          <select id="precisionSelect">
+            <option value="FP32">FP32</option>
+            <option value="BF16">BF16</option>
+            <option value="INT8" selected>INT8</option>
+            <option value="INT4">INT4</option>
+            <option value="INT2">INT2</option>
+          </select>
+        </label>
+
+        <button class="ctrl-pill toggle-btn" id="sparsityBtn" type="button">
+          2:4 Sparsity: <b id="sparsityLbl">OFF</b>
+        </button>
+
+        <label class="ctrl-pill">
+          Batch
+          <select id="batchSelect">
+            <option value="1">1</option>
+            <option value="4">4</option>
+            <option value="16" selected>16</option>
+            <option value="64">64</option>
+          </select>
+        </label>
+
+        <div class="exp-menu-wrap">
+          <button class="exp-trigger" id="expTrigger" type="button">+ Experiment</button>
+          <div class="exp-dropdown" id="expDropdown">
+            <button class="exp-item" id="exp1Btn">
+              <strong>Exp 1: Quantization Collapse</strong>
+              <span>Switch to INT2 &amp; watch accuracy drop vs INT8/INT4</span>
+            </button>
+            <button class="exp-item" id="exp2Btn">
+              <strong>Exp 2: NVIDIA 2:4 Structured Sparsity</strong>
+              <span>Zero 2 of 4 weights &amp; skip MACs in Systolic Array</span>
+            </button>
+            <button class="exp-item" id="exp3Btn">
+              <strong>Exp 3: Batch Size = 1 Fallacy</strong>
+              <span>Start Memory-Bound (Batch=1, FP32) on Roofline</span>
+            </button>
+            <button class="exp-item" id="expResetBtn" style="border-top:1px solid var(--border); margin-top:4px; padding-top:10px;">
+              <strong>Reset Default</strong>
+              <span>INT8, Dense, Batch = 16</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="expBanner" class="exp-banner">
+      <span id="expBannerText"></span>
+      <button class="btn" style="padding:4px 10px; font-size:11.5px;" onclick="document.getElementById('expBanner').classList.remove('show')">Dismiss</button>
+    </div>
+
+    <!-- ================= 5-COLUMN UNIFIED KPI STRIP ================= -->
+    <section class="kpi-strip" aria-label="Core DSA Metrics">
+      <div class="kpi-col">
+        <div class="kpi-title">Live Test Accuracy</div>
+        <div class="kpi-num" id="kpiAcc">--%</div>
+        <div class="kpi-meta">
+          <span class="delta-pill delta-green" id="kpiAccDelta">+0.0%</span>
+          <span>vs FP32 (N=100)</span>
+        </div>
+      </div>
+      <div class="kpi-col">
+        <div class="kpi-title">DSA Energy Savings</div>
+        <div class="kpi-num" id="kpiEnergy">--×</div>
+        <div class="kpi-meta">
+          <span class="delta-pill delta-green" id="kpiEnergyPct">▼ --%</span>
+          <span>vs CPU (Horowitz)</span>
+        </div>
+      </div>
+      <div class="kpi-col">
+        <div class="kpi-title">Compute Speedup</div>
+        <div class="kpi-num" id="kpiSpeedup">--×</div>
+        <div class="kpi-meta">
+          <span class="delta-pill delta-green">4×4 MXU</span>
+          <span>SCALE-Sim cycles</span>
+        </div>
+      </div>
+      <div class="kpi-col">
+        <div class="kpi-title">Operational Intensity</div>
+        <div class="kpi-num" id="kpiOI">--</div>
+        <div class="kpi-meta">
+          <span class="delta-pill delta-green" id="kpiRegime">Compute-Bound</span>
+          <span>Ops / Byte</span>
+        </div>
+      </div>
+      <div class="kpi-col">
+        <div class="kpi-title">Weight Footprint</div>
+        <div class="kpi-num" id="kpiFootprint">-- KB</div>
+        <div class="kpi-meta">
+          <span class="delta-pill delta-green" id="kpiBwSave">▼ 75%</span>
+          <span>vs FP32 (9.25 KB)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 0: OVERVIEW (SIGNALRY BENTO DASHBOARD) -->
+    <!-- =================================================================== -->
+    <div id="tab-overview" class="view-panel active">
+      <div class="bento-top">
+        <!-- Card A: Energy Funnel Breakdown -->
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Energy Reduction Breakdown (µJ / Batch)</h2>
+            <div class="card-actions">
+              <span class="cite-tag">Horowitz ISSCC '14</span>
+              <button class="jump-btn" title="Open Step 4: Energy" onclick="switchTab('step4')">↗</button>
+            </div>
+          </div>
+          <div class="funnel-grid" id="overviewEnergyFunnel"></div>
+        </div>
+
+        <!-- Card B: Mini Roofline Chart -->
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Roofline Position</h2>
+            <div class="card-actions">
+              <span class="cite-tag">CACM '09</span>
+              <button class="jump-btn" title="Open Step 5: Roofline" onclick="switchTab('step5')">↗</button>
+            </div>
+          </div>
+          <svg id="miniRooflineSvg" viewBox="0 0 320 205" width="100%"></svg>
+        </div>
+
+        <!-- Card C: Cycle & Memory Breakdown (Lavender Hatched Bars) -->
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">DSA Efficiency Levers</h2>
+            <div class="card-actions">
+              <span class="cite-tag">Ch. 7 Principles</span>
+              <button class="jump-btn" title="Open Step 3: Systolic" onclick="switchTab('step3')">↗</button>
+            </div>
+          </div>
+          <div class="hbar-list" id="overviewLevers"></div>
+        </div>
+      </div>
+
+      <div class="bento-bottom">
+        <!-- Card D: Precision & Sparsity Insights (Expandable Rows) -->
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Precision &amp; Sparsity Insights (Live N=100 Test Set)</h2>
+            <div class="card-actions">
+              <span class="cite-tag">Click row for insight</span>
+              <button class="jump-btn" title="Open Step 2: Precision" onclick="switchTab('step2')">↗</button>
+            </div>
+          </div>
+          <table class="clean-table">
+            <thead>
+              <tr>
+                <th>Format</th>
+                <th>Bits</th>
+                <th>Dense Acc.</th>
+                <th>2:4 Sparse</th>
+                <th>BW Gain</th>
+                <th>ALU Energy</th>
+              </tr>
+            </thead>
+            <tbody id="overviewInsightsBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Card E: Architecture Health (Pastel Folder Cards + Gauges) -->
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">DSA Architecture Scorecard</h2>
+            <div class="card-actions">
+              <button class="jump-btn" title="Open Step 1: Live Input" onclick="switchTab('step1')">↗</button>
+            </div>
+          </div>
+          <div class="folder-grid">
+            <div class="folder-card folder-mint">
+              <div class="folder-label">Accuracy</div>
+              <div class="folder-val" id="folderAcc">--%</div>
+            </div>
+            <div class="folder-card folder-sky">
+              <div class="folder-label">Roofline Util.</div>
+              <div class="folder-val" id="folderUtil">--%</div>
+            </div>
+            <div class="folder-card folder-coral">
+              <div class="folder-label">CPU Overhead</div>
+              <div class="folder-val" id="folderCpu">--%</div>
+            </div>
+          </div>
+
+          <div class="gauge-item">
+            <div class="gauge-head">
+              <strong>Operational Intensity vs. Ridge Point (10 Ops/B)</strong>
+              <span id="gaugeOiText">0 / 10</span>
+            </div>
+            <div class="gauge-track"><div class="gauge-fill" id="gaugeOiBar" style="width:0%"></div></div>
+          </div>
+
+          <div class="gauge-item" style="margin-bottom:0;">
+            <div class="gauge-head">
+              <strong>Live Digit "<span id="ovDigit">-</span>" Softmax Confidence</strong>
+              <span id="gaugeConfText">0%</span>
+            </div>
+            <div class="gauge-track"><div class="gauge-fill amber" id="gaugeConfBar" style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: STEP 1 — LIVE INPUT -> VMEM SCRATCHPAD -->
+    <!-- =================================================================== -->
+    <div id="tab-step1" class="view-panel">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Step 1: Live Handwritten Input → On-Chip VMEM Scratchpad</h2>
+          <span class="cite-tag">Hennessy &amp; Patterson Ch. 7 (Slides 2, 25, 43)</span>
+        </div>
+
+        <div class="step-callout">
+          <strong>What is happening &amp; Why it matters:</strong>
+          Draw any digit (0–9) or click a real held-out test sample below. Your drawing is downsampled to a <b>64-element activation tensor (8×8)</b> and staged directly into software-controlled <b>Scratchpad SRAM (VMEM)</b>—eliminating hardware cache-coherence overheads before feeding the matrix engine.
+        </div>
+
+        <details class="formula-box">
+          <summary>View Math Formula &amp; Paper Source</summary>
+          <div class="formula-code">
+MLP Topology:   Input(64) → Hidden(32, ReLU) → Output(10, Softmax)  |  2,368 weights &amp; MACs/sample
+VMEM Footprint: 64 activations × Bytes(Precision)  (e.g., 64 B at INT8 vs 256 B at FP32)
+          </div>
+          <div><i>Source:</i> Hennessy, Patterson, &amp; Kozyrakis, <i>Computer Architecture (7th Ed.)</i>, Ch. 7 (Slides 2, 25, 43).</div>
+        </details>
+
+        <div class="two-col">
+          <div class="card" style="box-shadow:none; background:#fafbfc;">
+            <h3 style="margin:0 0 12px; font-size:14px;">Draw Digit or Load Real Test Sample</h3>
+            <div class="row">
+              <div>
+                <canvas id="drawCanvas" width="180" height="180"></canvas>
+                <div style="margin-top:8px;">
+                  <button class="btn" id="clearBtn">Clear Canvas</button>
+                </div>
+              </div>
+              <div>
+                <div style="font-size:12px; font-weight:600; color:var(--muted); margin-bottom:6px;">8×8 Tensor (VMEM):</div>
+                <canvas id="previewCanvas" width="8" height="8"></canvas>
+                <div style="font-size:11.5px; color:var(--muted); margin-top:6px;">
+                  Real 64 activations<br/>fed into Layer 1 GEMM.
+                </div>
+              </div>
+            </div>
+            <div style="margin-top:14px;">
+              <div style="font-size:12px; font-weight:600; color:var(--muted); margin-bottom:6px;">Quick-Load Real Test Digits (0–9):</div>
+              <div class="row" id="sampleButtons" style="gap:6px;"></div>
+            </div>
+          </div>
+
+          <div class="card" style="box-shadow:none; background:#fafbfc;">
+            <h3 style="margin:0 0 12px; font-size:14px;">Live Model Output</h3>
+            <div class="row" style="justify-content:space-between; margin-bottom:12px;">
+              <div>
+                <div style="font-size:12px; color:var(--muted);">Predicted Digit</div>
+                <div style="font-size:36px; font-weight:400; letter-spacing:-0.03em;" id="s1PredDigit">-</div>
+              </div>
+              <div>
+                <div style="font-size:12px; color:var(--muted);">Confidence</div>
+                <div style="font-size:28px; font-weight:400;" id="s1PredConf">0%</div>
+              </div>
+              <div>
+                <div style="font-size:12px; color:var(--muted);">VMEM Input Size</div>
+                <div style="font-size:24px; font-weight:400;" id="s1InputBytes">64 B</div>
+              </div>
+            </div>
+            <table class="clean-table">
+              <thead><tr><th>Digit</th><th>Probability</th><th style="width:55%;">Confidence</th></tr></thead>
+              <tbody id="probTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="step-footer">
+          <button class="btn" onclick="switchTab('overview')">← Back to Overview</button>
+          <button class="btn btn-dark" onclick="switchTab('step2')">Next: Step 2 — Precision &amp; Sparsity →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: STEP 2 — QUANTIZATION & 2:4 SPARSITY -->
+    <!-- =================================================================== -->
+    <div id="tab-step2" class="view-panel">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Step 2: Narrow Data Precision &amp; NVIDIA 2:4 Structured Sparsity</h2>
+          <span class="cite-tag">Ch. 7 (Slides 40, 41, 51) &amp; Jouppi ISCA '23</span>
+        </div>
+
+        <div class="step-callout">
+          <strong>What is happening &amp; Why it matters:</strong>
+          Deep neural networks tolerate reduced numerical precision. Moving from <b>FP32 → BF16 → INT8 → INT4</b> slashes memory bandwidth up to 8× while keeping ~98% test accuracy—whereas extreme <b>INT2</b> triggers quantization collapse. Turning on <b>2:4 Structured Sparsity</b> zeroes 2 of every 4 contiguous weights, doubling peak Tensor Core throughput.
+        </div>
+
+        <details class="formula-box">
+          <summary>View Math Formula &amp; Paper Source</summary>
+          <div class="formula-code">
+BF16:     Truncate FP32 mantissa (23b → 7b), preserving 8-bit exponent dynamic range
+INTk:     q = clip(round(w / s), -qmax, qmax),  s = max(|W|) / (2^(k-1) - 1),  w_hat = q * s
+2:4 Rule: In every 4 contiguous weights along K-dim, prune the 2 smallest |w| → 50% density + 2-bit index
+          </div>
+          <div><i>Source:</i> Hennessy, Patterson, &amp; Kozyrakis, Ch. 7 (Slides 40–41, 51); Jouppi et al., <i>TPU v4</i>, ACM/IEEE ISCA 2023 (DOI: <code>10.1145/3579371.3589350</code>).</div>
+        </details>
+
+        <table class="clean-table">
+          <thead>
+            <tr>
+              <th>Format</th>
+              <th>Bits</th>
+              <th>Dense Acc. (N=100)</th>
+              <th>2:4 Sparse Acc. (N=100)</th>
+              <th>BW Gain</th>
+              <th>ALU Energy</th>
+            </tr>
+          </thead>
+          <tbody id="step2InsightsBody"></tbody>
+        </table>
+
+        <div class="step-footer">
+          <button class="btn" onclick="switchTab('step1')">← Back: Step 1</button>
+          <button class="btn btn-dark" onclick="switchTab('step3')">Next: Step 3 — Systolic Array →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: STEP 3 — SYSTOLIC ARRAY (TPU MXU) -->
+    <!-- =================================================================== -->
+    <div id="tab-step3" class="view-panel">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Step 3: 4×4 Weight-Stationary Systolic Array (TPU MXU)</h2>
+          <span class="cite-tag">SCALE-Sim (IEEE ISPASS 2020) &amp; Ch. 7 Slides 43–45</span>
+        </div>
+
+        <div class="step-callout">
+          <strong>What is happening &amp; Why it matters:</strong>
+          Weights from a <b>real 4×4 tile of Layer 1</b> are preloaded once into 16 Processing Elements (PEs). Your drawn pixels flow left-to-right as a diagonal <b>wavefront</b> while partial sums flow top-to-bottom—reusing data across neighboring PEs without touching DRAM. Hatched red PEs show <b>Zero-Skipping</b> when 2:4 Sparsity is enabled.
+        </div>
+
+        <details class="formula-box">
+          <summary>View Math Formula &amp; Paper Source</summary>
+          <div class="formula-code">
+Wavefront Timing:  PE(r, c) fires at cycle t = r + c + 1
+Accumulation:      Psum(r, c) = Psum(r-1, c) + x[r] * W[r, c]
+SCALE-Sim Cycles:  T_tile = (2 * S - 1) + Batch_Effective   (S = 4 array dimension)
+          </div>
+          <div><i>Source:</i> A. Samajdar et al., <i>SCALE-Sim</i>, IEEE ISPASS 2020 (DOI: <code>10.1109/ISPASS48437.2020.00017</code>); Hennessy &amp; Patterson Ch. 7 (Slides 44–45).</div>
+        </details>
+
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <div class="row">
+            <button class="btn btn-coral" id="saPlayBtn">Play Wavefront</button>
+            <button class="btn" id="saStepBtn">Step +1</button>
+            <button class="btn" id="saResetBtn">Reset</button>
+            <span style="font-size:13px;">Clock Cycle: <b id="saCycle">0</b> / <span id="saMaxCycle">10</span></span>
+          </div>
+          <label class="ctrl-pill">
+            Layer-1 Tile
+            <select id="tileSelect">
+              <option value="0">x[0..3] × h[0..3]</option>
+              <option value="16">x[16..19] × h[0..3]</option>
+              <option value="24" selected>x[24..27] (Center) × h[0..3]</option>
+              <option value="32">x[32..35] × h[0..3]</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="systolicGrid" class="pe-grid"></div>
+        <div id="saSummary" style="margin-top:12px; font-size:12.5px; color:var(--muted);"></div>
+
+        <div class="step-footer">
+          <button class="btn" onclick="switchTab('step2')">← Back: Step 2</button>
+          <button class="btn btn-dark" onclick="switchTab('step4')">Next: Step 4 — Energy Gap →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TAB 4: STEP 4 — ENERGY GAP (HOROWITZ 2014) -->
+    <!-- =================================================================== -->
+    <div id="tab-step4" class="view-panel">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Step 4: The Energy Gap — CPU Overhead vs. DSA Efficiency</h2>
+          <span class="cite-tag">Horowitz (IEEE ISSCC 2014) &amp; Ch. 7 Slide 24</span>
+        </div>
+
+        <div class="step-callout">
+          <strong>What is happening &amp; Why it matters:</strong>
+          In a general-purpose CPU, fetching an instruction (<b>110 pJ</b>) and reading L1 D-Cache (<b>150 pJ</b>) consume over <b>95% of total energy</b>—hundreds of times more than an INT8 MAC (<b>0.2 pJ</b>). DSAs eliminate fetch/decode and cache overheads via VLIW/systolic control and VMEM/CMEM scratchpads.
+        </div>
+
+        <details class="formula-box">
+          <summary>View Math Formula &amp; Paper Source</summary>
+          <div class="formula-code">
+ALU Compute (pJ/MAC): FP32 = 4.6 | BF16 = 1.5 | INT8 = 0.2 | INT4 = 0.08 | INT2 = 0.04
+CPU Overheads:        Instr Fetch &amp; Decode = 110 pJ/op | L1 D-Cache = 150 pJ/op
+Memory Hierarchy:     DSA Scratchpad SRAM = 8 pJ | Off-Chip DRAM (32-bit) = 640 pJ
+          </div>
+          <div><i>Source:</i> Mark Horowitz, <i>"1.1 Computing's Energy Problem"</i>, IEEE ISSCC 2014, pp. 10–14 (DOI: <code>10.1109/ISSCC.2014.6757323</code>); Ch. 7 Slide 24.</div>
+        </details>
+
+        <div class="two-col">
+          <div>
+            <h3 style="margin:0 0 10px; font-size:14px; font-weight:600;">Energy Funnel Comparison (µJ / Batch)</h3>
+            <div class="funnel-grid" id="step4EnergyFunnel"></div>
+          </div>
+          <div>
+            <h3 style="margin:0 0 10px; font-size:14px; font-weight:600;">Component-Level Breakdown</h3>
+            <table class="clean-table">
+              <thead><tr><th>Energy Component</th><th>CPU (FP32)</th><th>DSA (<span id="s4DsaMode">INT8</span>)</th></tr></thead>
+              <tbody id="energyTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="step-footer">
+          <button class="btn" onclick="switchTab('step3')">← Back: Step 3</button>
+          <button class="btn btn-dark" onclick="switchTab('step5')">Next: Step 5 — Roofline Model →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TAB 5: STEP 5 — ROOFLINE MODEL & BATCHING -->
+    <!-- =================================================================== -->
+    <div id="tab-step5" class="view-panel">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Step 5: Roofline Model, Operational Intensity &amp; the Batch=1 Fallacy</h2>
+          <span class="cite-tag">Williams et al. (CACM 2009) &amp; Ch. 7 Slides 39, 61</span>
+        </div>
+
+        <div class="step-callout">
+          <strong>What is happening &amp; Why it matters:</strong>
+          Running inference at <b>Batch Size = 1</b> loads every weight from DRAM for a single input—trapping the chip in the <b>Memory-Bound</b> slope where extra ALUs sit idle. Increasing <b>Batch Size (1 → 64)</b> and narrowing precision shifts Operational Intensity rightward onto the <b>Compute-Bound</b> ceiling.
+        </div>
+
+        <details class="formula-box">
+          <summary>View Math Formula &amp; Paper Source</summary>
+          <div class="formula-code">
+Operational Intensity (I)  = Total Ops (2 × MACs) / Total Off-Chip DRAM Bytes
+Attainable Performance (P) = min( Peak Compute Ceiling,  I × Memory Bandwidth β )
+Ridge Point (I_ridge)      = Peak Compute / β   (100 GOPS / 10 GB/s = 10 Ops/Byte)
+          </div>
+          <div><i>Source:</i> S. Williams, A. Waterman, &amp; D. Patterson, <i>"Roofline: An Insightful Visual Performance Model"</i>, CACM 52(4), 2009 (DOI: <code>10.1145/1498765.1498785</code>); Ch. 7 Slides 39 &amp; 61.</div>
+        </details>
+
+        <div class="two-col">
+          <div>
+            <h3 style="margin:0 0 8px; font-size:14px; font-weight:600;">Interactive Log-Log Roofline</h3>
+            <svg id="fullRooflineSvg" viewBox="0 0 460 270" width="100%" style="background:#fff; border:1px solid var(--border); border-radius:12px;"></svg>
+          </div>
+          <div>
+            <h3 style="margin:0 0 8px; font-size:14px; font-weight:600;">Throughput, Cycles &amp; Bottleneck Diagnosis</h3>
+            <table class="clean-table">
+              <thead><tr><th>Metric</th><th>Value</th><th>Diagnostic</th></tr></thead>
+              <tbody id="perfTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="step-footer">
+          <button class="btn" onclick="switchTab('step4')">← Back: Step 4</button>
+          <button class="btn btn-dark" onclick="switchTab('overview')">Return to Overview ↗</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= ACADEMIC REFERENCES ================= -->
+    <footer class="ref-section" id="refs">
+      <h3>Academic References (Textbook &amp; Peer-Reviewed Papers)</h3>
+      <ol>
+        <li><b>Hennessy, J. L., Patterson, D. A., &amp; Kozyrakis, C.</b> <i>Computer Architecture: A Quantitative Approach (7th Ed.)</i>, Chapter 7: Domain-Specific Architectures.</li>
+        <li><b>Horowitz, M. (2014).</b> "1.1 Computing's Energy Problem (and what we can do about it)." <i>IEEE ISSCC 2014</i>, pp. 10–14. DOI: <code>10.1109/ISSCC.2014.6757323</code></li>
+        <li><b>Samajdar, A. et al. (2020).</b> "A Systematic Methodology for Characterizing Scalability of DNN Accelerators using SCALE-Sim." <i>IEEE ISPASS 2020</i>. DOI: <code>10.1109/ISPASS48437.2020.00017</code></li>
+        <li><b>Jouppi, N. P. et al. (2023).</b> "TPU v4: An Optically Reconfigurable Supercomputer for Machine Learning." <i>ACM/IEEE ISCA 2023</i>. DOI: <code>10.1145/3579371.3589350</code></li>
+        <li><b>Williams, S., Waterman, A., &amp; Patterson, D. (2009).</b> "Roofline: An Insightful Visual Performance Model for Multicore Architectures." <i>Communications of the ACM</i>, 52(4), 65–76. DOI: <code>10.1145/1498765.1498785</code></li>
+      </ol>
+    </footer>
+  </div>
+
+  <script src="model_data.js"></script>
+  <script>
+    // =========================================================================
+    // 1. CONSTANTS & MODEL DATA
+    // =========================================================================
+    const PRECISION_SPECS = {
+      FP32: { bits: 32, bytes: 4,    aluPJ: 4.6,  bwMult: '1×',  color: '#64748b', insight: 'Legacy 32-bit IEEE baseline. High energy (4.6 pJ/MAC) & 4× memory traffic; rarely needed for DNN inference (Ch. 7 Slide 40).' },
+      BF16: { bits: 16, bytes: 2,    aluPJ: 1.5,  bwMult: '2×',  color: '#0284c7', insight: 'Google TPU innovation: preserves FP32 8-bit exponent range while halving memory bandwidth with zero accuracy drop (Jouppi ISCA ’23).' },
+      INT8: { bits: 8,  bytes: 1,    aluPJ: 0.2,  bwMult: '4×',  color: '#10b981', insight: 'Inference sweet spot: cuts DRAM energy by 75% and ALU energy by 23× vs FP32 while maintaining full ~97.8% accuracy (Horowitz ISSCC ’14).' },
+      INT4: { bits: 4,  bytes: 0.5,  aluPJ: 0.08, bwMult: '8×',  color: '#7c5dfa', insight: 'Edge NPU / LLM quantization: 8× smaller weight footprint with negligible accuracy loss on this network (Ch. 7 Slide 40 & 56).' },
+      INT2: { bits: 2,  bytes: 0.25, aluPJ: 0.04, bwMult: '16×', color: '#ff4f1f', insight: 'Quantization collapse! Only 3 discrete levels (-1, 0, +1) destroy weight resolution—proving a real hardware-accuracy boundary.' }
+    };
+
+    const TAB_TITLES = {
+      overview: 'DSA Performance Overview',
+      step1: 'Step 1 — Live AI Input & VMEM Scratchpad',
+      step2: 'Step 2 — Quantization & 2:4 Sparsity',
+      step3: 'Step 3 — 4×4 Systolic Array (TPU MXU)',
+      step4: 'Step 4 — Energy Gap (CPU vs. DSA)',
+      step5: 'Step 5 — Roofline Model & Batching'
+    };
+
+    const E_CPU_FETCH_DECODE_PJ = 110.0;
+    const E_CPU_DCACHE_PJ       = 150.0;
+    const E_DSA_SRAM_PJ         = 8.0;
+    const E_DRAM_32BIT_PJ       = 640.0;
+    const ROOFLINE_PEAK_GOPS    = 100.0;
+    const ROOFLINE_BW_GBS       = 10.0;
+
+    const M = window.MODEL_DATA;
+    let currentInput64 = new Array(64).fill(0);
+    let currentW1 = null, currentB1 = null, currentW2 = null, currentB2 = null;
+    let baselineAcc = 0;
+    let sparseEnabled = false;
+    let expandedFormat = 'INT8';
+    let sweepCache = [];
+
+    let saCycle = 0;
+    const SA_SIZE = 4;
+    const SA_MAX_CYCLE = 10;
+    let saTimer = null;
+
+    // =========================================================================
+    // 2. TAB NAVIGATION & DROPDOWN
+    // =========================================================================
+    function switchTab(tabId) {
+      document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tabId));
+      document.querySelectorAll('.view-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tabId));
+      document.getElementById('pageTitle').textContent = TAB_TITLES[tabId] || 'DSA Performance Overview';
+    }
+
+    document.querySelectorAll('.nav-tab').forEach(t => {
+      t.addEventListener('click', () => switchTab(t.dataset.tab));
+    });
+
+    const expTrigger = document.getElementById('expTrigger');
+    const expDropdown = document.getElementById('expDropdown');
+    expTrigger.addEventListener('click', e => {
+      e.stopPropagation();
+      expDropdown.classList.toggle('open');
+    });
+    window.addEventListener('click', () => expDropdown.classList.remove('open'));
+
+    const sparsityBtn = document.getElementById('sparsityBtn');
+    sparsityBtn.addEventListener('click', () => {
+      setSparsity(!sparseEnabled);
+      rebuildModelWeights();
+    });
+
+    function setSparsity(val) {
+      sparseEnabled = val;
+      sparsityBtn.classList.toggle('on', val);
+      document.getElementById('sparsityLbl').textContent = val ? 'ON' : 'OFF';
+    }
+
+    // =========================================================================
+    // 3. QUANTIZATION, 2:4 SPARSITY & FORWARD PASS
+    // =========================================================================
+    function quantizeValue(v, mode, maxAbs) {
+      if (mode === 'FP32') return v;
+      if (mode === 'BF16') {
+        const buf = new ArrayBuffer(4);
+        const f32 = new Float32Array(buf);
+        const u32 = new Uint32Array(buf);
+        f32[0] = v;
+        u32[0] = u32[0] & 0xFFFF0000;
+        return f32[0];
+      }
+      const bits = PRECISION_SPECS[mode].bits;
+      const qmax = (1 << (bits - 1)) - 1;
+      if (maxAbs === 0) return 0;
+      const scale = maxAbs / qmax;
+      let q = Math.round(v / scale);
+      if (q > qmax) q = qmax;
+      if (q < -qmax) q = -qmax;
+      return q * scale;
+    }
+
+    function quantizeMatrix(mat, mode) {
+      let maxAbs = 0;
+      for (let r = 0; r < mat.length; r++) {
+        for (let c = 0; c < mat[0].length; c++) maxAbs = Math.max(maxAbs, Math.abs(mat[r][c]));
+      }
+      return mat.map(row => row.map(v => quantizeValue(v, mode, maxAbs)));
+    }
+
+    function quantizeVector(vec, mode) {
+      let maxAbs = 0;
+      for (let i = 0; i < vec.length; i++) maxAbs = Math.max(maxAbs, Math.abs(vec[i]));
+      return vec.map(v => quantizeValue(v, mode, maxAbs));
+    }
+
+    function apply24Sparsity(mat) {
+      const rows = mat.length, cols = mat[0].length;
+      const out = mat.map(r => r.slice());
+      for (let c = 0; c < cols; c++) {
+        for (let r = 0; r <= rows - 4; r += 4) {
+          const idxs = [0, 1, 2, 3].sort((a, b) => Math.abs(out[r + a][c]) - Math.abs(out[r + b][c]));
+          out[r + idxs[0]][c] = 0;
+          out[r + idxs[1]][c] = 0;
+        }
+      }
+      return out;
+    }
+
+    function forwardPass(x64, W1, b1, W2, b2) {
+      const h = new Array(32);
+      for (let j = 0; j < 32; j++) {
+        let sum = b1[j];
+        for (let i = 0; i < 64; i++) sum += x64[i] * W1[i][j];
+        h[j] = sum > 0 ? sum : 0;
+      }
+      const logits = new Array(10);
+      let maxL = -Infinity;
+      for (let k = 0; k < 10; k++) {
+        let sum = b2[k];
+        for (let j = 0; j < 32; j++) sum += h[j] * W2[j][k];
+        logits[k] = sum;
+        if (sum > maxL) maxL = sum;
+      }
+      let expSum = 0;
+      const probs = logits.map(l => { const e = Math.exp(l - maxL); expSum += e; return e; }).map(e => e / expSum);
+      return { h, logits, probs };
+    }
+
+    function evaluateTestSet(W1, b1, W2, b2) {
+      let correct = 0;
+      for (let s = 0; s < M.testX.length; s++) {
+        const x = M.testX[s].map(v => v / 16.0);
+        const { probs } = forwardPass(x, W1, b1, W2, b2);
+        let best = 0;
+        for (let d = 1; d < 10; d++) if (probs[d] > probs[best]) best = d;
+        if (best === M.testY[s]) correct++;
+      }
+      return (correct / M.testX.length) * 100;
+    }
+
+    function computeSweepCache() {
+      const modes = ['FP32', 'BF16', 'INT8', 'INT4', 'INT2'];
+      const w1Sp = apply24Sparsity(M.W1);
+      const w2Sp = apply24Sparsity(M.W2);
+      sweepCache = modes.map(mode => ({
+        mode,
+        spec: PRECISION_SPECS[mode],
+        accDense: evaluateTestSet(quantizeMatrix(M.W1, mode), quantizeVector(M.b1, mode), quantizeMatrix(M.W2, mode), quantizeVector(M.b2, mode)),
+        accSparse: evaluateTestSet(quantizeMatrix(w1Sp, mode), quantizeVector(M.b1, mode), quantizeMatrix(w2Sp, mode), quantizeVector(M.b2, mode))
+      }));
+    }
+
+    function renderInsightTables() {
+      const activeMode = document.getElementById('precisionSelect').value;
+      const html = sweepCache.map(item => {
+        const isOpen = (expandedFormat === item.mode);
+        const isSelected = (activeMode === item.mode);
+        const dPill = item.accDense < 85 ? 'delta-coral' : 'delta-green';
+        const sPill = item.accSparse < 85 ? 'delta-coral' : 'delta-green';
+        return `
+          <tr class="clickable ${isOpen ? 'expanded' : ''}" style="${isSelected ? 'background:#fafaff;' : ''}" onclick="toggleInsightRow('${item.mode}')">
+            <td>
+              <span class="chevron">▸</span>
+              <span class="format-chip">
+                <i class="chip-dot" style="background:${item.spec.color}"></i>
+                ${item.mode} ${isSelected ? '<span style="font-size:10px;color:var(--lavender);font-weight:700;">(Active)</span>' : ''}
+              </span>
+            </td>
+            <td>${item.spec.bits}-bit</td>
+            <td><span class="delta-pill ${dPill}">${item.accDense.toFixed(1)}%</span></td>
+            <td><span class="delta-pill ${sPill}">${item.accSparse.toFixed(1)}%</span></td>
+            <td><b>${item.spec.bwMult}</b></td>
+            <td>${item.spec.aluPJ} pJ</td>
+          </tr>
+          <tr class="insight-row ${isOpen ? 'open' : ''}">
+            <td colspan="6" style="padding:6px 10px 12px; border-bottom:1px solid #f1f3f6;">
+              <div class="insight-box">
+                <span class="insight-tag">Insight</span>
+                <span><b>${item.mode}:</b> ${item.spec.insight}</span>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      document.getElementById('overviewInsightsBody').innerHTML = html;
+      document.getElementById('step2InsightsBody').innerHTML = html;
+    }
+
+    window.toggleInsightRow = function(mode) {
+      expandedFormat = (expandedFormat === mode) ? null : mode;
+      renderInsightTables();
+    };
+
+    // =========================================================================
+    // 4. CANVAS DRAWING
+    // =========================================================================
+    const drawCanvas = document.getElementById('drawCanvas');
+    const drawCtx = drawCanvas.getContext('2d');
+    const previewCanvas = document.getElementById('previewCanvas');
+    const previewCtx = previewCanvas.getContext('2d');
+    let isDrawing = false;
+
+    function clearCanvas() {
+      drawCtx.fillStyle = '#111827';
+      drawCtx.fillRect(0, 0, drawCanvas.width, drawCanvas.height);
+      syncCanvasToInput();
+    }
+
+    function getPos(e) {
+      const rect = drawCanvas.getBoundingClientRect();
+      const cx = e.touches ? e.touches[0].clientX : e.clientX;
+      const cy = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: cx - rect.left, y: cy - rect.top };
+    }
+
+    function startDraw(e) {
+      isDrawing = true;
+      const p = getPos(e);
+      drawCtx.beginPath();
+      drawCtx.moveTo(p.x, p.y);
+      drawStroke(e);
+    }
+
+    function drawStroke(e) {
+      if (!isDrawing) return;
+      e.preventDefault();
+      const p = getPos(e);
+      drawCtx.lineWidth = 18;
+      drawCtx.lineCap = 'round';
+      drawCtx.strokeStyle = '#ffffff';
+      drawCtx.lineTo(p.x, p.y);
+      drawCtx.stroke();
+      drawCtx.beginPath();
+      drawCtx.moveTo(p.x, p.y);
+      syncCanvasToInput();
+    }
+
+    drawCanvas.addEventListener('mousedown', startDraw);
+    drawCanvas.addEventListener('mousemove', drawStroke);
+    window.addEventListener('mouseup', () => { isDrawing = false; });
+    drawCanvas.addEventListener('touchstart', startDraw, { passive: false });
+    drawCanvas.addEventListener('touchmove', drawStroke, { passive: false });
+    window.addEventListener('touchend', () => { isDrawing = false; });
+
+    function syncCanvasToInput() {
+      previewCtx.clearRect(0, 0, 8, 8);
+      previewCtx.drawImage(drawCanvas, 0, 0, 8, 8);
+      const img = previewCtx.getImageData(0, 0, 8, 8).data;
+      for (let i = 0; i < 64; i++) {
+        // Normalize against #111827 background (~17)
+        currentInput64[i] = Math.max(0, (img[i * 4] - 17) / (255 - 17));
+      }
+      runInferenceAndRender();
+    }
+
+    function loadSampleDigit(digit) {
+      const sample = M.testX[digit * 10];
+      drawCtx.fillStyle = '#111827';
+      drawCtx.fillRect(0, 0, drawCanvas.width, drawCanvas.height);
+      const cell = drawCanvas.width / 8;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const val = Math.round((sample[r * 8 + c] / 16) * 255);
+          drawCtx.fillStyle = `rgb(${Math.max(17, val)},${Math.max(24, val)},${Math.max(39, val)})`;
+          drawCtx.fillRect(c * cell, r * cell, cell, cell);
+        }
+      }
+      const imgData = previewCtx.createImageData(8, 8);
+      for (let i = 0; i < 64; i++) {
+        const val = Math.round((sample[i] / 16) * 255);
+        imgData.data[i * 4] = val;
+        imgData.data[i * 4 + 1] = val;
+        imgData.data[i * 4 + 2] = val;
+        imgData.data[i * 4 + 3] = 255;
+        currentInput64[i] = sample[i] / 16.0;
+      }
+      previewCtx.putImageData(imgData, 0, 0);
+      runInferenceAndRender();
+    }
+
+    // =========================================================================
+    // 5. SYSTOLIC ARRAY 4x4 VISUALIZER
+    // =========================================================================
+    function renderSystolicArray() {
+      const startRow = parseInt(document.getElementById('tileSelect').value, 10);
+      document.getElementById('saCycle').textContent = saCycle;
+      document.getElementById('saMaxCycle').textContent = SA_MAX_CYCLE;
+
+      const grid = document.getElementById('systolicGrid');
+      grid.innerHTML = '';
+
+      const corner = document.createElement('div');
+      corner.className = 'pe-label';
+      corner.innerHTML = 'VMEM Input<br/><span style="font-size:10.5px;color:var(--muted);">→ Wavefront</span>';
+      grid.appendChild(corner);
+
+      for (let c = 0; c < SA_SIZE; c++) {
+        const h = document.createElement('div');
+        h.className = 'pe-label';
+        h.innerHTML = `Hidden h[${c}]<br/><span style="font-size:10.5px;color:var(--muted);">↓ Psum</span>`;
+        grid.appendChild(h);
+      }
+
+      let activeMACs = 0, skippedZeros = 0;
+      for (let r = 0; r < SA_SIZE; r++) {
+        const aVal = currentInput64[startRow + r];
+        const rowLbl = document.createElement('div');
+        rowLbl.className = 'pe-label';
+        rowLbl.innerHTML = `x[${startRow + r}]<br/><span style="color:var(--lavender);">${aVal.toFixed(2)}</span>`;
+        grid.appendChild(rowLbl);
+
+        for (let c = 0; c < SA_SIZE; c++) {
+          const wVal = currentW1[startRow + r][c];
+          const activeCycle = r + c + 1;
+          const isNow = (saCycle === activeCycle);
+          const hasRun = (saCycle >= activeCycle);
+          const isZero = (wVal === 0);
+
+          let psum = 0;
+          for (let k = 0; k <= r; k++) {
+            if (saCycle >= k + c + 1) psum += currentInput64[startRow + k] * currentW1[startRow + k][c];
+          }
+
+          const cell = document.createElement('div');
+          cell.className = 'pe-cell';
+          let tag = 'WAIT';
+          if (isZero && sparseEnabled) {
+            cell.classList.add('pe-zero');
+            tag = 'SKIP';
+            if (hasRun) skippedZeros++;
+          } else if (isNow) {
+            cell.classList.add('pe-active');
+            tag = 'MAC';
+            activeMACs++;
+          } else if (hasRun) {
+            cell.classList.add('pe-done');
+            tag = 'DONE';
+          }
+
+          cell.innerHTML =
+            `<div><b>PE(${r},${c})</b><span class="pe-tag">${tag}</span></div>` +
+            `<div style="margin-top:6px;color:var(--muted);">W: <b style="color:var(--text);">${wVal.toFixed(3)}</b></div>` +
+            `<div style="color:var(--muted);">Psum: <b style="color:var(--text);">${hasRun ? psum.toFixed(3) : '—'}</b></div>`;
+          grid.appendChild(cell);
+        }
+      }
+
+      document.getElementById('saSummary').innerHTML =
+        `<b>Cycle t=${saCycle}:</b> Active PEs = <b>${activeMACs}</b>` +
+        (sparseEnabled ? ` · Skipped Zero MACs (2:4 Sparsity) = <b style="color:var(--coral);">${skippedZeros}</b>.` : ' · Weights stay stationary inside PEs while activations sweep across.');
+    }
+
+    // =========================================================================
+    // 6. SIGNALRY ROOFLINE SVG (MINI & FULL)
+    // =========================================================================
+    function drawRoofline(svgId, opIntensity, attainableGops, isMini) {
+      const svg = document.getElementById(svgId);
+      const W = isMini ? 320 : 460;
+      const H = isMini ? 205 : 270;
+      const padL = isMini ? 38 : 54;
+      const padR = 18;
+      const padT = 18;
+      const padB = isMini ? 28 : 40;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const minX = Math.log10(0.5), maxX = Math.log10(200);
+      const minY = Math.log10(1),   maxY = Math.log10(200);
+      const xPx = v => padL + ((Math.log10(Math.max(0.5, Math.min(200, v))) - minX) / (maxX - minX)) * plotW;
+      const yPx = v => padT + plotH - ((Math.log10(Math.max(1, Math.min(200, v))) - minY) / (maxY - minY)) * plotH;
+
+      const ridgeX = ROOFLINE_PEAK_GOPS / ROOFLINE_BW_GBS;
+      const x0 = xPx(0.5), y0 = yPx(0.5 * ROOFLINE_BW_GBS);
+      const xR = xPx(ridgeX), yR = yPx(ROOFLINE_PEAK_GOPS);
+      const xMax = xPx(200);
+      const dotX = xPx(opIntensity), dotY = yPx(attainableGops);
+      const isMem = opIntensity < ridgeX;
+      const dotColor = isMem ? '#ff4f1f' : '#10b981';
+
+      let grid = '';
+      [1, 10, 100].forEach(v => {
+        const gx = xPx(v), gy = yPx(v);
+        grid += `<line x1="${gx}" y1="${padT}" x2="${gx}" y2="${padT + plotH}" stroke="#eef0f4" stroke-dasharray="3,3"/>`;
+        grid += `<text x="${gx}" y="${padT + plotH + 14}" text-anchor="middle" font-size="10" fill="#9ca3af">${v}</text>`;
+        grid += `<line x1="${padL}" y1="${gy}" x2="${padL + plotW}" y2="${gy}" stroke="#eef0f4" stroke-dasharray="3,3"/>`;
+        grid += `<text x="${padL - 6}" y="${gy + 3}" text-anchor="end" font-size="10" fill="#9ca3af">${v}</text>`;
+      });
+
+      svg.innerHTML = `
+        <defs>
+          <linearGradient id="skyGrad_${svgId}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.16"/>
+            <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0.01"/>
+          </linearGradient>
+        </defs>
+        ${grid}
+        <polygon points="${x0},${y0} ${xR},${yR} ${xMax},${yR} ${xMax},${padT + plotH} ${x0},${padT + plotH}" fill="url(#skyGrad_${svgId})"/>
+        <line x1="${xR}" y1="${yR}" x2="${xR}" y2="${padT + plotH}" stroke="#cbd5e1" stroke-dasharray="4,4"/>
+        <polyline points="${x0},${y0} ${xR},${yR} ${xMax},${yR}" fill="none" stroke="#0284c7" stroke-width="2.5"/>
+        <line x1="${dotX}" y1="${dotY}" x2="${dotX}" y2="${padT + plotH}" stroke="${dotColor}" stroke-dasharray="3,2"/>
+        <circle cx="${dotX}" cy="${dotY}" r="6" fill="${dotColor}" stroke="#fff" stroke-width="2"/>
+        <rect x="${Math.min(W - 102, Math.max(padL + 4, dotX - 42))}" y="${Math.max(4, dotY - 26)}" width="96" height="19" rx="9" fill="#111827"/>
+        <text x="${Math.min(W - 54, Math.max(padL + 52, dotX + 6))}" y="${Math.max(17, dotY - 13)}" text-anchor="middle" font-size="10" font-weight="600" fill="#fff">
+          ${opIntensity.toFixed(1)} Ops/B · ${attainableGops.toFixed(0)}G
+        </text>
+        ${isMini ? '' : `
+          <text x="${(x0 + xR) / 2 - 8}" y="${(y0 + yR) / 2 - 8}" font-size="11" font-weight="600" fill="#ff4f1f">Memory-Bound</text>
+          <text x="${(xR + xMax) / 2}" y="${yR - 8}" text-anchor="middle" font-size="11" font-weight="600" fill="#0284c7">Compute Ceiling (${ROOFLINE_PEAK_GOPS} GOPS)</text>
+          <text x="${padL + plotW / 2}" y="${H - 6}" text-anchor="middle" font-size="11.5" font-weight="600" fill="#4b5563">Operational Intensity (Ops / Byte)</text>
+        `}
+      `;
+    }
+
+    // =========================================================================
+    // 7. HARDWARE METRICS, FUNNEL & LEVERS
+    // =========================================================================
+    function updateHardwareMetrics(acc) {
+      const mode = document.getElementById('precisionSelect').value;
+      const batch = parseInt(document.getElementById('batchSelect').value, 10);
+      const spec = PRECISION_SPECS[mode];
+
+      const totalWeights = 64 * 32 + 32 * 10; // 2,368
+      const totalMACs = totalWeights * batch;
+      const effectiveMACs = sparseEnabled ? Math.round(totalMACs * 0.5) : totalMACs;
+      const totalOps = totalMACs * 2;
+
+      // Energy Model (Horowitz ISSCC 2014)
+      const cpuAluPJ = totalMACs * PRECISION_SPECS.FP32.aluPJ;
+      const cpuFetchPJ = totalMACs * E_CPU_FETCH_DECODE_PJ;
+      const cpuCachePJ = totalMACs * E_CPU_DCACHE_PJ;
+      const cpuDramPJ = (totalWeights * 4 + batch * 64 * 4) * (E_DRAM_32BIT_PJ / 4);
+      const cpuTotalPJ = cpuAluPJ + cpuFetchPJ + cpuCachePJ + cpuDramPJ;
+
+      // Reference DSA at FP32 (for intermediate funnel column)
+      const dsaFp32TotalPJ = totalMACs * 4.6 + totalMACs * 0.5 + (totalMACs * 0.15) * E_DSA_SRAM_PJ + (totalWeights * 4 + batch * 64 * 4) * (E_DRAM_32BIT_PJ / 4);
+
+      // Active DSA config
+      const dsaAluPJ = effectiveMACs * spec.aluPJ;
+      const dsaCtrlPJ = effectiveMACs * 0.5;
+      const dsaSramPJ = (effectiveMACs * 0.15) * E_DSA_SRAM_PJ;
+      const weightBytes = totalWeights * spec.bytes * (sparseEnabled ? 0.5625 : 1.0);
+      const actBytes = batch * 64 * spec.bytes;
+      const dsaDramPJ = (weightBytes + actBytes) * (E_DRAM_32BIT_PJ / 4);
+      const dsaTotalPJ = dsaAluPJ + dsaCtrlPJ + dsaSramPJ + dsaDramPJ;
+
+      const energyRatio = cpuTotalPJ / dsaTotalPJ;
+      const energySavedPct = (1 - dsaTotalPJ / cpuTotalPJ) * 100;
+      const cpuOverheadPct = ((cpuTotalPJ - cpuAluPJ) / cpuTotalPJ) * 100;
+
+      // Cycles & Roofline
+      const cpuCycles = totalMACs;
+      const arrayDim = 4;
+      const tiles = Math.ceil(64 / arrayDim) * Math.ceil(32 / arrayDim) + Math.ceil(32 / arrayDim) * Math.ceil(10 / arrayDim);
+      const dsaCycles = Math.round(tiles * ((2 * arrayDim - 1) + (sparseEnabled ? Math.ceil(batch * 0.5) : batch)));
+      const speedup = cpuCycles / dsaCycles;
+
+      const totalDramBytes = weightBytes + actBytes + batch * 10 * spec.bytes;
+      const opIntensity = totalOps / totalDramBytes;
+      const attainableGops = Math.min(ROOFLINE_PEAK_GOPS, opIntensity * ROOFLINE_BW_GBS);
+      const utilPct = (attainableGops / ROOFLINE_PEAK_GOPS) * 100;
+      const ridgePoint = ROOFLINE_PEAK_GOPS / ROOFLINE_BW_GBS;
+      const isMemBound = opIntensity < ridgePoint;
+
+      const fp32WeightBytes = totalWeights * 4;
+      const bwSavedPct = (1 - weightBytes / fp32WeightBytes) * 100;
+
+      // --- UPDATE 5-COLUMN KPI STRIP ---
+      document.getElementById('kpiAcc').textContent = `${acc.toFixed(1)}%`;
+      const accDiff = acc - baselineAcc;
+      const accDeltaEl = document.getElementById('kpiAccDelta');
+      accDeltaEl.textContent = `${accDiff >= 0 ? '▲ +' : '▼ '}${accDiff.toFixed(1)}%`;
+      accDeltaEl.className = 'delta-pill ' + (acc >= 88 ? 'delta-green' : 'delta-coral');
+
+      document.getElementById('kpiEnergy').textContent = `${energyRatio.toFixed(1)}×`;
+      document.getElementById('kpiEnergyPct').textContent = `▼ ${energySavedPct.toFixed(1)}%`;
+
+      document.getElementById('kpiSpeedup').textContent = `${speedup.toFixed(1)}×`;
+
+      document.getElementById('kpiOI').textContent = opIntensity.toFixed(1);
+      const regEl = document.getElementById('kpiRegime');
+      regEl.textContent = isMemBound ? 'Memory-Bound' : 'Compute-Bound';
+      regEl.className = 'delta-pill ' + (isMemBound ? 'delta-coral' : 'delta-green');
+
+      document.getElementById('kpiFootprint').textContent = `${(weightBytes / 1024).toFixed(2)} KB`;
+      document.getElementById('kpiBwSave').textContent = bwSavedPct > 0 ? `▼ ${bwSavedPct.toFixed(0)}%` : 'Baseline';
+
+      // --- STEP 1 INPUT SIZE ---
+      document.getElementById('s1InputBytes').textContent = `${64 * spec.bytes} B`;
+
+      // --- ENERGY FUNNEL (OVERVIEW + STEP 4) ---
+      const funnelCols = [
+        { lbl: 'CPU Total',   val: cpuTotalPJ / 1e6,     pct: 100, badge: '', cls: 'soft-coral' },
+        { lbl: 'CPU Overhead', val: (cpuTotalPJ - cpuAluPJ) / 1e6, pct: Math.max(18, cpuOverheadPct), badge: `${cpuOverheadPct.toFixed(0)}% waste`, cls: '' },
+        { lbl: 'DSA (FP32)',  val: dsaFp32TotalPJ / 1e6, pct: Math.max(22, (dsaFp32TotalPJ / cpuTotalPJ) * 100 * 3.5), badge: `▼ ${((1 - dsaFp32TotalPJ / cpuTotalPJ) * 100).toFixed(0)}%`, cls: '' },
+        { lbl: `DSA (${mode})`, val: dsaTotalPJ / 1e6,   pct: Math.max(16, (dsaTotalPJ / cpuTotalPJ) * 100 * 3.5), badge: `▼ ${energySavedPct.toFixed(1)}%`, cls: 'mint-bar' }
+      ];
+      const funnelHtml = funnelCols.map(c => `
+        <div class="funnel-col">
+          <div class="funnel-track">
+            ${c.badge ? `<span class="funnel-badge ${c.cls === 'mint-bar' ? 'mint' : ''}">${c.badge}</span>` : ''}
+            <div class="funnel-bar ${c.cls}" style="height:${Math.min(100, c.pct).toFixed(1)}%;">
+              <span class="funnel-val">${c.val.toFixed(2)} µJ</span>
+            </div>
+          </div>
+          <div class="funnel-lbl">${c.lbl}</div>
+        </div>
+      `).join('');
+      document.getElementById('overviewEnergyFunnel').innerHTML = funnelHtml;
+      document.getElementById('step4EnergyFunnel').innerHTML = funnelHtml;
+
+      // --- HORIZONTAL LAVENDER LEVERS (OVERVIEW) ---
+      const levers = [
+        { name: 'Scratchpad', pct: 92, hi: false, call: '' },
+        { name: 'Systolic 4×4', pct: Math.min(100, speedup * 5), hi: false, call: '' },
+        { name: `Precision`, pct: Math.min(100, (4 / spec.bytes) * 12), hi: true, call: `${spec.bwMult} BW` },
+        { name: '2:4 Sparse', pct: sparseEnabled ? 80 : 25, hi: sparseEnabled, call: sparseEnabled ? '2× MAC' : '' },
+        { name: `Batch=${batch}`, pct: Math.min(100, utilPct), hi: false, call: '' }
+      ];
+      document.getElementById('overviewLevers').innerHTML = levers.map(l => `
+        <div class="hbar-row">
+          <span class="hbar-name">${l.name}</span>
+          <div class="hbar-track">
+            <div class="hbar-fill ${l.hi ? 'highlight' : ''}" style="width:${Math.max(12, l.pct).toFixed(0)}%;"></div>
+            ${l.call ? `<span class="hbar-call">${l.call}</span>` : ''}
+          </div>
+        </div>
+      `).join('');
+
+      // --- OVERVIEW PASTEL FOLDER SCORECARD ---
+      document.getElementById('folderAcc').textContent = `${acc.toFixed(0)}%`;
+      document.getElementById('folderUtil').textContent = `${utilPct.toFixed(0)}%`;
+      document.getElementById('folderCpu').textContent = `${cpuOverheadPct.toFixed(0)}%`;
+      document.getElementById('gaugeOiText').textContent = `${opIntensity.toFixed(1)} / ${ridgePoint} Ops/B`;
+      document.getElementById('gaugeOiBar').style.width = `${Math.min(100, (opIntensity / ridgePoint) * 100).toFixed(0)}%`;
+
+      // --- STEP 4 ENERGY TABLE ---
+      document.getElementById('s4DsaMode').textContent = `${mode}${sparseEnabled ? ' + 2:4' : ''}`;
+      document.getElementById('energyTable').innerHTML = `
+        <tr><td>ALU / MAC Compute</td><td>${(cpuAluPJ / 1e3).toFixed(1)} nJ</td><td>${(dsaAluPJ / 1e3).toFixed(1)} nJ</td></tr>
+        <tr><td>Instr Fetch &amp; Decode</td><td>${(cpuFetchPJ / 1e3).toFixed(1)} nJ</td><td>${(dsaCtrlPJ / 1e3).toFixed(1)} nJ</td></tr>
+        <tr><td>Cache / VMEM SRAM</td><td>${(cpuCachePJ / 1e3).toFixed(1)} nJ</td><td>${(dsaSramPJ / 1e3).toFixed(1)} nJ</td></tr>
+        <tr><td>Off-Chip DRAM</td><td>${(cpuDramPJ / 1e3).toFixed(1)} nJ</td><td>${(dsaDramPJ / 1e3).toFixed(1)} nJ</td></tr>
+        <tr style="font-weight:700;"><td>Total (Batch=${batch})</td><td>${(cpuTotalPJ / 1e6).toFixed(3)} µJ</td><td style="color:var(--mint-text);">${(dsaTotalPJ / 1e6).toFixed(3)} µJ (${energyRatio.toFixed(1)}× less)</td></tr>
+      `;
+
+      // --- STEP 5 PERF TABLE & ROOFLINE SVGs ---
+      document.getElementById('perfTable').innerHTML = `
+        <tr><td>Total Ops</td><td><b>${totalOps.toLocaleString()}</b></td><td>${effectiveMACs.toLocaleString()} active MACs</td></tr>
+        <tr><td>CPU vs 4×4 MXU Cycles</td><td><b>${cpuCycles.toLocaleString()} vs ${dsaCycles.toLocaleString()}</b></td><td><span class="delta-pill delta-green">${speedup.toFixed(1)}× faster</span></td></tr>
+        <tr><td>DRAM Traffic</td><td><b>${(totalDramBytes / 1024).toFixed(2)} KB</b></td><td>${mode}${sparseEnabled ? ' + 2:4 Sparse' : ''}, Batch=${batch}</td></tr>
+        <tr><td>Operational Intensity</td><td><b>${opIntensity.toFixed(2)} Ops/B</b></td><td><span class="delta-pill ${isMemBound ? 'delta-coral' : 'delta-green'}">${isMemBound ? 'Memory-Bound' : 'Compute-Bound'}</span></td></tr>
+        <tr><td>Attainable Perf.</td><td><b>${attainableGops.toFixed(1)} GOPS</b></td><td>${utilPct.toFixed(0)}% of ${ROOFLINE_PEAK_GOPS} GOPS peak</td></tr>
+      `;
+
+      drawRoofline('miniRooflineSvg', opIntensity, attainableGops, true);
+      drawRoofline('fullRooflineSvg', opIntensity, attainableGops, false);
+    }
+
+    // =========================================================================
+    // 8. REBUILD PIPELINE
+    // =========================================================================
+    let latestAcc = 0;
+    function rebuildModelWeights() {
+      const mode = document.getElementById('precisionSelect').value;
+      const w1 = sparseEnabled ? apply24Sparsity(M.W1) : M.W1;
+      const w2 = sparseEnabled ? apply24Sparsity(M.W2) : M.W2;
+
+      currentW1 = quantizeMatrix(w1, mode);
+      currentB1 = quantizeVector(M.b1, mode);
+      currentW2 = quantizeMatrix(w2, mode);
+      currentB2 = quantizeVector(M.b2, mode);
+
+      latestAcc = evaluateTestSet(currentW1, currentB1, currentW2, currentB2);
+      expandedFormat = mode;
+      renderInsightTables();
+      runInferenceAndRender();
+    }
+
+    function runInferenceAndRender() {
+      const { probs } = forwardPass(currentInput64, currentW1, currentB1, currentW2, currentB2);
+      let best = 0;
+      for (let d = 1; d < 10; d++) if (probs[d] > probs[best]) best = d;
+      const confPct = probs[best] * 100;
+
+      document.getElementById('s1PredDigit').textContent = best;
+      document.getElementById('s1PredConf').textContent = `${confPct.toFixed(1)}%`;
+      document.getElementById('ovDigit').textContent = best;
+      document.getElementById('gaugeConfText').textContent = `${confPct.toFixed(1)}%`;
+      document.getElementById('gaugeConfBar').style.width = `${confPct.toFixed(1)}%`;
+
+      document.getElementById('probTable').innerHTML = probs.map((p, d) => `
+        <tr style="${d === best ? 'font-weight:700; background:#fff0eb;' : ''}">
+          <td>${d}</td>
+          <td>${(p * 100).toFixed(1)}%</td>
+          <td><div class="gauge-track"><div class="gauge-fill" style="width:${(p * 100).toFixed(1)}%; background:${d === best ? 'var(--coral)' : 'var(--lavender)'};"></div></div></td>
+        </tr>
+      `).join('');
+
+      renderSystolicArray();
+      updateHardwareMetrics(latestAcc);
+    }
+
+    // =========================================================================
+    // 9. EXPERIMENTS & EVENTS
+    // =========================================================================
+    function showBanner(html) {
+      document.getElementById('expBannerText').innerHTML = html;
+      document.getElementById('expBanner').classList.add('show');
+    }
+
+    document.getElementById('exp1Btn').addEventListener('click', () => {
+      document.getElementById('precisionSelect').value = 'INT2';
+      setSparsity(false);
+      document.getElementById('batchSelect').value = '16';
+      rebuildModelWeights();
+      switchTab('step2');
+      showBanner('<b>Experiment 1 (Quantization Collapse):</b> Switched to <b>INT2</b>. Notice how FP32/BF16/INT8/INT4 stay at ~98%, while INT2 collapses to ~31%!');
+    });
+
+    document.getElementById('exp2Btn').addEventListener('click', () => {
+      document.getElementById('precisionSelect').value = 'INT8';
+      setSparsity(true);
+      document.getElementById('batchSelect').value = '16';
+      saCycle = 4;
+      rebuildModelWeights();
+      switchTab('step3');
+      showBanner('<b>Experiment 2 (NVIDIA 2:4 Structured Sparsity):</b> 2 of every 4 weights are pruned to 0. Hatched red PEs are <b>skipped in hardware</b> for 2× peak MAC throughput.');
+    });
+
+    document.getElementById('exp3Btn').addEventListener('click', () => {
+      document.getElementById('precisionSelect').value = 'FP32';
+      setSparsity(false);
+      document.getElementById('batchSelect').value = '1';
+      rebuildModelWeights();
+      switchTab('step5');
+      showBanner('<b>Experiment 3 (Batch Size = 1 Fallacy):</b> At Batch=1 &amp; FP32, the dot sits deeply in the <b>Memory-Bound</b> slope. Change Batch to <b>64</b> &amp; Precision to <b>INT8</b> to climb onto the Compute-Bound ceiling!');
+    });
+
+    document.getElementById('expResetBtn').addEventListener('click', () => {
+      document.getElementById('precisionSelect').value = 'INT8';
+      setSparsity(false);
+      document.getElementById('batchSelect').value = '16';
+      saCycle = 0;
+      document.getElementById('expBanner').classList.remove('show');
+      rebuildModelWeights();
+      switchTab('overview');
+    });
+
+    document.getElementById('precisionSelect').addEventListener('change', rebuildModelWeights);
+    document.getElementById('batchSelect').addEventListener('change', () => updateHardwareMetrics(latestAcc));
+    document.getElementById('tileSelect').addEventListener('change', () => { saCycle = 0; renderSystolicArray(); });
+    document.getElementById('clearBtn').addEventListener('click', clearCanvas);
+
+    document.getElementById('saStepBtn').addEventListener('click', () => {
+      saCycle = saCycle >= SA_MAX_CYCLE ? 0 : saCycle + 1;
+      renderSystolicArray();
+    });
+    document.getElementById('saResetBtn').addEventListener('click', () => {
+      if (saTimer) { clearInterval(saTimer); saTimer = null; document.getElementById('saPlayBtn').textContent = 'Play Wavefront'; }
+      saCycle = 0;
+      renderSystolicArray();
+    });
+    document.getElementById('saPlayBtn').addEventListener('click', () => {
+      const btn = document.getElementById('saPlayBtn');
+      if (saTimer) {
+        clearInterval(saTimer);
+        saTimer = null;
+        btn.textContent = 'Play Wavefront';
+      } else {
+        btn.textContent = 'Pause';
+        saTimer = setInterval(() => {
+          saCycle = saCycle >= SA_MAX_CYCLE ? 0 : saCycle + 1;
+          renderSystolicArray();
+        }, 650);
+      }
+    });
+
+    const sb = document.getElementById('sampleButtons');
+    for (let d = 0; d <= 9; d++) {
+      const b = document.createElement('button');
+      b.className = 'sample-btn';
+      b.textContent = d;
+      b.addEventListener('click', () => loadSampleDigit(d));
+      sb.appendChild(b);
+    }
+
+    // INIT
+    baselineAcc = evaluateTestSet(M.W1, M.b1, M.W2, M.b2);
+    computeSweepCache();
+    rebuildModelWeights();
+    loadSampleDigit(7);
+  </script>
+</body>
+</html>
